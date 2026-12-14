@@ -48,7 +48,7 @@ export function AlertSettings({ snapshot, save, busy }: {
   }
   return <Card>
     <Text style={styles.subtitle}>Rappels personnels</Text>
-    <Text style={styles.muted}>Les notifications affichent « Votre rappel personnel. » sans précision de santé. Leur livraison dépend du téléphone. Pour un traitement, gardez une alarme de secours.</Text>
+    <Text style={styles.muted}>Ces rappels affichent « Votre rappel personnel. » sans précision de santé. Leur livraison dépend du téléphone. Pour un traitement, gardez une alarme de secours.</Text>
     <View style={styles.row}>{(Object.keys(alertLabels) as AlertKey[]).map(key =>
       <Choice key={key} title={alertLabels[key] + (alerts[key] || routines.some(r => r.kind === key) ? ' ✓' : '')} selected={selected === key} disabled={busy} onPress={() => open(key)} />
     )}</View>

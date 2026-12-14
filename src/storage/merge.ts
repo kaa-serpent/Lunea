@@ -40,6 +40,7 @@ export function mergeImport(local: RepositorySnapshot, input: DataSnapshot): { p
     if (!events.some(item => item.name === event.name && item.from === event.from && item.to === event.to)) events.push(event);
   }
   const settings = local.entries.length === 0 ? { ...incoming.settings, lockEnabled: local.settings.lockEnabled,
+    encouragementsEnabled: local.settings.encouragementsEnabled,
     widgetEnabled: local.settings.widgetEnabled, routines: local.settings.routines,
     alerts: local.settings.alerts, reminderEnabled: local.settings.reminderEnabled } : { ...local.settings };
   if (events.length) settings.events = events;

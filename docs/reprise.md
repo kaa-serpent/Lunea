@@ -22,9 +22,15 @@ Application mobile gratuite, locale, sans compte ni abonnement. Les modes parten
 - `src/features/reminders/plan.ts` calcule les prochaines échéances. `index.ts` synchronise les notifications locales en série au chargement et après modification. La restauration garde les activations locales. Le prochain rappel prémenstruel exige une estimation et des récurrences documentées. Ne pas s’appuyer sur ces notifications comme seul moyen de suivre un traitement.
 - `plugins/with-ios-widget.cjs` ajoute la cible `LuneaWidget` à Xcode. SwiftUI et WidgetKit sont dans `plugins/widget-ios`. Aucun accès du widget à la base. Vérifier la signature de `app.lunea.mobile.widget`, l’intégration dans l’app et les numéros de build en archive Release. Sous Windows, seul le projet généré a été testé, sans compilation Swift.
 
+## Petits mots doux
+
+Dans Plus → Réglages et confidentialité, activer cette option indépendante, désactivée par défaut. Les notifications locales sont programmées sur 14 jours au chargement du journal et après chaque modification. Sans nouvelle ouverture ni modification, elles s’arrêtent ensuite. Le mercredi et le dimanche à 14 h, le message privilégie l’inconfort émotionnel renseigné le jour même. Un zéro explicite invite à savourer un moment agréable. Sans saisie, la phase du cercle oriente le choix des mots si elle est disponible. Les modes discret et verrouillé utilisent toujours une phrase générale.
+
+Sur téléphone, vérifier le refus de permission, la bannière fermable de dix secondes dans l’app, la notification silencieuse en arrière-plan et l’annulation des prochaines échéances après désactivation. L’heure de livraison et l’affichage en bannière système dépendent du téléphone. Utiliser une nouvelle compilation après le commit 1cc6711.
+
 ## Validation et prochaine session
 
-1. Depuis un clone propre avec Node 24, exécuter `npm ci`, `npm run test:core` et `npm run check`. Le 14 décembre, TypeScript, 110 tests Vitest et les 10 contrôles du cœur passent.
+1. Depuis un clone propre avec Node 24, exécuter `npm ci`, `npm run test:core` et `npm run check`. Le 14 décembre, TypeScript, 113 tests Vitest et les 10 contrôles du cœur passent.
 2. Exécuter `npx expo export --platform all` pour contrôler les bundles. Un export Metro ne produit ni APK ni IPA.
 3. Dans une copie de travail de test, lancer `npm run prebuild` puis `npm run android`, ou `npm run ios` sous macOS. Les dossiers natifs sont générés. Éviter de régénérer par-dessus des adaptations locales non sauvegardées. Expo Go ne fournit pas SQLCipher et libsodium.
 4. Sur une installation de test, utiliser exclusivement des données fictives. Vérifier les cas des tableaux et les scénarios détaillés dans chaque fiche. Conserver la protection des captures. Consulter VALIDATION.md pour les essais réalisés avec des données fictives.

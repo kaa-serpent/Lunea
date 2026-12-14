@@ -29,7 +29,7 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
     await update({ lockEnabled: value });
   }); };
   const saveAlerts = async (changes: Partial<PortableSettings>, enable: boolean) => {
-    if (enable && !(await requestReminderPermission())) {
+    if (enable && !(await requestReminderPermission(changes.encouragementsEnabled))) {
       Alert.alert('Rappel indisponible', 'Autorisez les notifications dans les réglages du téléphone.');
       return;
     }
@@ -73,6 +73,16 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
       <Switch accessibilityLabel="Suivi sans règles" disabled={busy} value={!!settings.periodFree} onValueChange={periodFree => void run(() => update({ periodFree }))} />
     </Card>
     <Card><Text style={styles.label}>Mettre les prévisions en pause</Text><Switch trackColor={{true:colors.accent}} accessibilityLabel="Mettre les prévisions en pause" disabled={busy || settings.periodFree} value={!!settings.periodFree || settings.predictionsPaused} onValueChange={value => { void run(() => update({ predictionsPaused: value })); }} /></Card>
+    <Card>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={[styles.subtitle, { flex: 1 }]}>Petits mots doux</Text>
+        <Switch accessibilityLabel="Petits mots doux" trackColor={{ true: colors.accent }} disabled={busy}
+          value={!!settings.encouragementsEnabled}
+          onValueChange={enabled => void run(() => saveAlerts({ encouragementsEnabled: enabled }, enabled))} />
+      </View>
+      <Text style={styles.muted}>Un encouragement silencieux le mercredi et le dimanche à 14 h, selon votre ressenti du jour ou la phase estimée du cycle. En mode discret ou verrouillé, les mots restent généraux.</Text>
+      <Text style={styles.text}>« Vous avez le droit d’aller à votre rythme. »</Text>
+    </Card>
     <Card><Text style={styles.subtitle}>Un moment pour vous</Text><Text style={styles.label}>Rappel quotidien</Text><Switch trackColor={{true:colors.accent}} accessibilityLabel="Rappel quotidien" disabled={busy} value={settings.reminderEnabled} onValueChange={saveReminder} />
     <View style={{gap:8}}><Text style={styles.label}>Heure (0 à 23)</Text><TextInput accessibilityLabel="Heure du rappel" keyboardType="number-pad" value={hour} onChangeText={setHour} maxLength={2} editable={!busy} style={styles.input} /></View>
     <View style={{gap:8}}><Text style={styles.label}>Minutes (0 à 59)</Text><TextInput accessibilityLabel="Minutes du rappel" keyboardType="number-pad" value={minute} onChangeText={setMinute} maxLength={2} editable={!busy} style={styles.input} /></View>

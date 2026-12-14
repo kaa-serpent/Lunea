@@ -19,7 +19,7 @@ function validField(v: unknown): v is CustomField {
 function validSettings(v: unknown): v is PortableSettings {
   if (!record(v)) return false;
   if (v.theme !== undefined && !['light', 'dark', 'plum', 'system'].includes(v.theme as string)) return false;
-  if ([v.periodFree, v.discreet, v.widgetEnabled].some(x => x !== undefined && typeof x !== 'boolean')) return false;
+  if ([v.periodFree, v.discreet, v.widgetEnabled, v.encouragementsEnabled].some(x => x !== undefined && typeof x !== 'boolean')) return false;
   if (v.events !== undefined && (!Array.isArray(v.events) || !v.events.every(e =>
     record(e) && text(e.name) && !!e.name.trim() && e.name.length <= 80 &&
     isCivilDate(e.from) && isCivilDate(e.to) && e.from <= e.to

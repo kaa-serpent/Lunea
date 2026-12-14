@@ -26,6 +26,7 @@ export interface CalendarEvent { name: string; from: CivilDate; to: CivilDate }
 export interface Routine { kind: 'medicine' | 'pill'; time: string; weekdays: number[] }
 
 export interface PortableSettings {
+  encouragementsEnabled?: boolean;
   widgetEnabled?: boolean;
   events?: CalendarEvent[];
   routines?: Routine[];

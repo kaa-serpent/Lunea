@@ -55,7 +55,7 @@ it('programme les jours choisis et regroupe une semaine complète en rappel quot
 it('refuse les dates incohérentes et les horaires non valides en restauration', () => {
   const routine = { kind: 'medicine', time: '09:00', weekdays: [1] };
   for (const invalid of [
-    { widgetEnabled: 1 }, { events: [{ name: 'Test', from: '2026-03-10', to: '2026-03-09' }] },
+    { encouragementsEnabled: 1 }, { widgetEnabled: 1 }, { events: [{ name: 'Test', from: '2026-03-10', to: '2026-03-09' }] },
     { events: [{ name: '   ', from: day, to: day }] }, { routines: Array(8).fill(routine) },
     ...[[], [3, 3], [0], [8], ['1']].map(weekdays => ({ routines: [{ ...routine, weekdays }] })),
   ]) expect(() => validateSnapshot({ ...data, settings: { ...settings, ...invalid } })).toThrow();
@@ -63,11 +63,42 @@ it('refuse les dates incohérentes et les horaires non valides en restauration',
 
 it('conserve les événements sans doublon et les autorisations du téléphone', () => {
   const event = { from: day, to: day, name: 'Journée' };
-  const incoming = { ...data, settings: { ...DEFAULT_SETTINGS, widgetEnabled: true, events: [event],
+  const incoming = { ...data, settings: { ...DEFAULT_SETTINGS, widgetEnabled: true, encouragementsEnabled: true, events: [event],
     routines: [{ kind: 'medicine' as Routine['kind'], time: '12:00', weekdays: [5] }] } };
   const first = mergeImport({ ...data, settings: DEFAULT_SETTINGS }, incoming).merged;
   const second = mergeImport({ ...first, revision: 1 }, incoming).merged;
   expect(second.settings.events).toEqual([event]);
+  expect(second.settings.encouragementsEnabled).toBeUndefined();
   expect(second.settings.widgetEnabled).toBeUndefined();
   expect(second.settings.routines).toBeUndefined();
+});
+
+const gentle = { ...DEFAULT_SETTINGS, encouragementsEnabled: true };
+const wednesday = new Date('2026-03-04T13:59:00');
+
+it('limite les petits mots aux mercredis et dimanches à 14 h, sans rattrapage', () => {
+  expect(planReminders(DEFAULT_SETTINGS, [], wednesday)).toEqual([]);
+  const plan = planReminders(gentle, [], wednesday);
+  expect(plan.map(item => item.date?.getDate())).toEqual([4, 8, 11, 15]);
+  expect(plan.every(item => item.date?.getHours() === 14 && item.message)).toBe(true);
+  expect(new Set(plan.map(item => item.message)).size).toBe(4);
+  expect(planReminders(gentle, [], new Date('2026-03-04T14:00:00'))).toEqual(plan.slice(1));
+});
+
+it('privilégie le ressenti du jour et ne le projette pas sur les jours suivants', () => {
+  const { entries } = demoSnapshot('2026-03-04');
+  const current = entries[entries.length - 1];
+  current.symptoms = {};
+  const phases = planReminders(gentle, entries, wednesday);
+  const generic = planReminders(gentle, [], wednesday);
+  expect(phases[0].message).not.toBe(generic[0].message);
+  expect(planReminders({ ...gentle, predictionsPaused: true }, entries, wednesday)).toEqual(generic);
+  current.symptoms.mood = 2;
+  const support = planReminders(gentle, entries, wednesday);
+  expect(support[0].message).not.toBe(phases[0].message);
+  expect(support.slice(1)).toEqual(phases.slice(1));
+  for (const privacy of [{ lockEnabled: true }, { discreet: true }])
+    expect(planReminders({ ...gentle, ...privacy }, entries, wednesday)).toEqual(generic);
+  current.symptoms.mood = 0;
+  expect(planReminders(gentle, entries, wednesday)[0].message).not.toBe(support[0].message);
 });

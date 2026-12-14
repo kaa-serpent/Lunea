@@ -47,6 +47,7 @@ Au départ, Lunea suppose un cycle de 28 jours. Dès qu’un ou deux cycles comp
 | Comparer la courbe de température basale aux observations de glaire cervicale et aux tests LH, ou utiliser les formulaires endométriose, SOPK et périménopause | [Journal → Santé et habitudes](docs/sante.md) |
 | Comparer les durées des cycles et préparer un séjour | [Calendrier → Mes 12 prochains mois](docs/planning.md) |
 | Comparer deux mois, consulter les fiches santé et préparer un PDF pour une consultation | [Analyses → Bilan mensuel](docs/tendances.md) |
+| Activer ou couper les encouragements silencieux du mercredi et du dimanche à 14 h | Plus → Réglages et confidentialité → Petits mots doux |
 | Choisir les horaires et les jours des rappels, activer le thème sombre, le mode discret ou le suivi sans règles | Plus → Réglages et confidentialité |
 
 Le [widget Android et iOS](docs/widget-android.md) ouvre le journal. Afficher le jour du cycle sur l’écran d’accueil est facultatif. Le widget revient à son état privé à minuit, avec un délai possible selon le téléphone. Rouvrez Lunea pour actualiser le jour.
@@ -56,7 +57,7 @@ Le [widget Android et iOS](docs/widget-android.md) ouvre le journal. Afficher le
 
 ## Vos données
 
-Le journal est chiffré sur l’appareil avec **SQLCipher**. Les analyses sont calculées localement. Le verrouillage facultatif utilise la biométrie ou le code du téléphone. Le mode discret masque le journal au retour dans l’application et les notifications utilisent un texte neutre.
+Le journal est chiffré sur l’appareil avec **SQLCipher**. Les analyses sont calculées localement. Le verrouillage facultatif utilise la biométrie ou le code du téléphone. Le mode discret masque le journal au retour dans l’application et les rappels utilisent un texte neutre. Les « Petits mots doux » sont facultatifs et ne citent aucune donnée du journal.
 
 | Fichier | À quoi sert-il ? | À savoir |
 | --- | --- | --- |
@@ -83,7 +84,7 @@ Le journal est chiffré sur l’appareil avec **SQLCipher**. Les analyses sont c
 
 [Télécharger Lunea Test pour Android ARM64](https://github.com/kaa-serpent/Lunea/actions/runs/49258238487/artifacts/16737487453) · Connexion GitHub requise · Disponible jusqu’au 21 décembre 2026.
 
-Décompressez le ZIP puis ouvrez `Lunea-Test-arm64.apk`. Cette version autonome s’installe à côté de Lunea. Utilisez des données fictives. Chaque compilation utilise une nouvelle clé de test, ce qui empêche la mise à jour directe entre deux essais.
+Décompressez le ZIP puis ouvrez `Lunea-Test-arm64.apk`. Cette compilation précède l’ajout des « Petits mots doux » et s’installe à côté de Lunea. Utilisez des données fictives. Chaque compilation utilise une nouvelle clé de test, ce qui empêche la mise à jour directe entre deux essais.
 
 **Version en développement.** Les captures proviennent du client de développement Android. Le démarrage de l’APK sur téléphone et le fonctionnement sur iPhone restent à valider. Voir le [guide de reprise](docs/reprise.md) et les [résultats des essais](VALIDATION.md).
 

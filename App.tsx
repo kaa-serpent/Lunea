@@ -10,6 +10,7 @@ import { InsightsScreen } from './src/features/insights/InsightsScreen';
 import { ReportScreen } from './src/features/report/ReportScreen';
 import { PrivacyGate, SettingsScreen } from './src/features/privacy';
 import { clearWidget, syncWidget } from './src/features/widget';
+import { KindnessBanner } from './src/features/reminders/KindnessBanner';
 import { syncReminders } from './src/features/reminders';
 import { Button, Icon, themes, ThemeContext, type Theme } from './src/ui';
 
@@ -102,6 +103,7 @@ export default function App() {
         : <><ActivityIndicator color={colors.accent} /><Text style={styles.text}>Ouverture de votre journal…</Text></>}
     </View> : <PrivacyGate discreet={!!snapshot.settings.discreet} enabled={snapshot.settings.lockEnabled}>
       <View style={shell.brand}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Image source={require('./assets/lunea-logo.png')} style={{ width: 36, height: 36, borderRadius: 12 }} accessible={false} /><Text style={shell.wordmark}>lunea</Text></View><Text style={styles.label}>{tabs.find(([key]) => key === tab)?.[1] ?? ''}</Text></View>
+      {snapshot.settings.encouragementsEnabled && <KindnessBanner />}
       {widgetError && <Text accessibilityRole="alert" style={styles.error}>Widget indisponible. Retirez-le de l’écran d’accueil et vérifiez la version de l’application.</Text>}
       {!!notice && <Text accessibilityRole="alert" style={[styles.muted, { paddingHorizontal: 20 }]}>{notice}</Text>}
       <View style={{ flex: 1 }}>
