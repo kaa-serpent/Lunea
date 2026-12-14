@@ -1,5 +1,5 @@
 ﻿import { expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from '../../contracts';
+import { DEFAULT_SETTINGS, type Routine } from '../../contracts';
 import { demoSnapshot } from '../insights/demo';
 import { mergeImport } from '../../storage/merge';
 import { validateSnapshot } from '../../storage/validation';
@@ -37,4 +37,37 @@ it('validates optional fields and never opts into alerts by importing a file', (
     { alerts: { other: '10:00' } }, { theme: 'bad' }, { discreet: 1 }, { periodFree: 'false' }])
     expect(() => validateSnapshot({ ...data, settings: { ...settings, ...invalid } })).toThrow();
   expect(mergeImport({ ...data, settings: DEFAULT_SETTINGS }, data).merged.settings.alerts).toBeUndefined();
+});
+
+it('programme les jours choisis et regroupe une semaine complète en rappel quotidien', () => {
+  const result = planReminders({ ...DEFAULT_SETTINGS, alerts: { monthly: '09:45' }, routines: [
+    { kind: 'medicine', time: '07:30', weekdays: [2, 6] },
+    { kind: 'pill', time: '20:00', weekdays: [1, 2, 3, 4, 5, 6, 7] },
+  ] }, [], now);
+  expect(result).toEqual([
+    { key: 'monthly', hour: 9, minute: 45 },
+    { key: 'medicine', hour: 7, minute: 30, weekday: 2, slot: 0 },
+    { key: 'medicine', hour: 7, minute: 30, weekday: 6, slot: 0 },
+    { key: 'pill', hour: 20, minute: 0, slot: 1 },
+  ]);
+});
+
+it('refuse les dates incohérentes et les horaires non valides en restauration', () => {
+  const routine = { kind: 'medicine', time: '09:00', weekdays: [1] };
+  for (const invalid of [
+    { widgetEnabled: 1 }, { events: [{ name: 'Test', from: '2026-03-10', to: '2026-03-09' }] },
+    { events: [{ name: '   ', from: day, to: day }] }, { routines: Array(8).fill(routine) },
+    ...[[], [3, 3], [0], [8], ['1']].map(weekdays => ({ routines: [{ ...routine, weekdays }] })),
+  ]) expect(() => validateSnapshot({ ...data, settings: { ...settings, ...invalid } })).toThrow();
+});
+
+it('conserve les événements sans doublon et les autorisations du téléphone', () => {
+  const event = { from: day, to: day, name: 'Journée' };
+  const incoming = { ...data, settings: { ...DEFAULT_SETTINGS, widgetEnabled: true, events: [event],
+    routines: [{ kind: 'medicine' as Routine['kind'], time: '12:00', weekdays: [5] }] } };
+  const first = mergeImport({ ...data, settings: DEFAULT_SETTINGS }, incoming).merged;
+  const second = mergeImport({ ...first, revision: 1 }, incoming).merged;
+  expect(second.settings.events).toEqual([event]);
+  expect(second.settings.widgetEnabled).toBeUndefined();
+  expect(second.settings.routines).toBeUndefined();
 });

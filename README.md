@@ -39,15 +39,17 @@ Au départ, Lunea suppose un cycle de 28 jours. Dès qu’un ou deux cycles comp
 
 **Est-ce que mes symptômes reviennent au même moment ?** Comparez les phases et les habitudes sur 90 jours, 180 jours ou tout l’historique. Par exemple, Lunea peut montrer à quelle fréquence vous avez signalé de la fatigue les jours où vous avez moins dormi. Ces observations ne prouvent pas de lien de cause à effet.
 
-**Mes règles pourraient-elles tomber pendant un voyage ?** Sélectionnez les dates d’un séjour dans le calendrier. Le simulateur indique les chevauchements possibles sur les douze prochains mois, avec une marge qui augmente à mesure que l’échéance s’éloigne.
+**Mes règles pourraient-elles tomber pendant un voyage ?** Sélectionnez les dates d’un séjour dans le calendrier. Vous pouvez enregistrer le séjour dans le journal chiffré. Le simulateur indique les chevauchements possibles sur les douze prochains mois, avec une marge qui augmente à mesure que l’échéance s’éloigne.
 
 | Pour aller plus loin | Où le trouver |
 | --- | --- |
-| Suivre le sommeil, le stress, l’énergie, l’activité, les zones douloureuses ou les traitements | [Journal → Santé et habitudes](docs/sante.md) |
-| Noter la température basale, la glaire cervicale et les tests LH, ou utiliser les formulaires endométriose, SOPK et périménopause | [Journal → Santé et habitudes](docs/sante.md) |
+| Localiser une douleur sur la silhouette, suivre le sommeil, le stress, l’énergie, l’activité ou les traitements | [Journal → Santé et habitudes](docs/sante.md) |
+| Comparer la courbe de température basale aux observations de glaire cervicale et aux tests LH, ou utiliser les formulaires endométriose, SOPK et périménopause | [Journal → Santé et habitudes](docs/sante.md) |
 | Comparer les durées des cycles et préparer un séjour | [Calendrier → Mes 12 prochains mois](docs/planning.md) |
-| Comparer deux mois et préparer un PDF pour une consultation | [Analyses → Bilan mensuel](docs/tendances.md) |
-| Activer les rappels locaux, le thème sombre, le mode discret ou le suivi sans règles | Plus → Réglages et confidentialité |
+| Comparer deux mois, consulter les fiches santé et préparer un PDF pour une consultation | [Analyses → Bilan mensuel](docs/tendances.md) |
+| Choisir les horaires et les jours des rappels, activer le thème sombre, le mode discret ou le suivi sans règles | Plus → Réglages et confidentialité |
+
+Le [widget Android et iOS](docs/widget-android.md) ouvre le journal. Afficher le jour du cycle sur l’écran d’accueil est facultatif. Le widget revient à son état privé à minuit, avec un délai possible selon le téléphone. Rouvrez Lunea pour actualiser le jour.
 
 > [!IMPORTANT]
 > Les projections sur douze mois, les phases futures et les rappels prédictifs demandent au moins trois cycles complets avec le flux renseigné chaque jour. Vous pouvez les mettre en pause. Les dates restent approximatives et ne permettent ni de confirmer une ovulation ni de choisir des jours sans risque de grossesse. Lunea ne pose pas de diagnostic.
@@ -77,7 +79,13 @@ Le journal est chiffré sur l’appareil avec **SQLCipher**. Les analyses sont c
 
 [![Vérification de Lunea](https://github.com/kaa-serpent/Lunea/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/kaa-serpent/Lunea/actions/workflows/check.yml)
 
-**Version en développement.** Les captures proviennent du client de développement Android. Les versions autonomes et le fonctionnement sur iPhone restent à valider. Voir le [guide de reprise](docs/reprise.md) et les [résultats des essais](VALIDATION.md).
+### Essayer Lunea sur Android
+
+[Télécharger Lunea Test pour Android ARM64](https://github.com/kaa-serpent/Lunea/actions/runs/49258238487/artifacts/16737487453) · Connexion GitHub requise · Disponible jusqu’au 21 décembre 2026.
+
+Décompressez le ZIP puis ouvrez `Lunea-Test-arm64.apk`. Cette version autonome s’installe à côté de Lunea. Utilisez des données fictives. Chaque compilation utilise une nouvelle clé de test, ce qui empêche la mise à jour directe entre deux essais.
+
+**Version en développement.** Les captures proviennent du client de développement Android. Le démarrage de l’APK sur téléphone et le fonctionnement sur iPhone restent à valider. Voir le [guide de reprise](docs/reprise.md) et les [résultats des essais](VALIDATION.md).
 
 Utilisez Node.js 22.13 ou supérieur (24 LTS recommandé), npm et les outils natifs de la plateforme. **Expo Go ne suffit pas** car SQLCipher et libsodium nécessitent une compilation native.
 

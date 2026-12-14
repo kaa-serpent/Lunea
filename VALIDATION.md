@@ -1,5 +1,24 @@
 # Validation de Lunea
 
+## 14 décembre 2026 · Galaxy S21, Android 15
+
+Vérification dans le client de développement avec des données fictives en mémoire, en affichant les composants du projet dans un écran de test isolé.
+
+- La sélection de « Bassin droit » puis « Ventre » est conservée au passage à la vue de dos et à l’ajout de « Bas du dos ».
+- La courbe du 1er au 14 décembre présente une rupture le jour sans température. Toucher la ligne du 1er décembre sélectionne le bon point avec 36,4 °C et les observations LH et glaire.
+- Cinq jours de flux dès le 1er décembre donnent le 29 décembre comme estimation très approximative, entre le 22 décembre et le 5 janvier.
+- Le conseil sommeil compare 5 heures à une médiane personnelle de 8 heures calculée sur 13 jours.
+
+Le journal réel n’a reçu aucune saisie de test. L’envoi des rappels, la persistance des événements et les widgets sur le lanceur doivent encore être vérifiés. La compilation et les essais iOS restent à réaliser sur Mac et iPhone.
+
+## 14 décembre 2026 · Compilation Android
+
+La [compilation GitHub Actions](https://github.com/kaa-serpent/Lunea/actions/runs/49258238487) du commit `1cc6711` a produit un APK ARM64. Les contrôles de signature, de l’identifiant `app.lunea.mobile.preview` et de la présence du bundle JavaScript ont réussi. L’archive inclut la somme SHA-256. Le téléchargement vers le poste de test a échoué avant l’installation. Le démarrage hors ligne reste à vérifier.
+
+Après les essais sur le S21, le client de développement a redémarré sur le bundle complet actualisé. Le module natif du nouveau widget nécessite une nouvelle installation de test.
+
+## Historique des validations précédentes
+
 État au 13 décembre 2026. Utiliser uniquement des données fictives pour ces essais.
 
 ## Verrouillage par code ou biométrie

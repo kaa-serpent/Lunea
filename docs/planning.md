@@ -2,7 +2,9 @@
 
 ## Disponible dans le code
 
-Dans **Calendrier**, le signe ≈ désigne les jours où des règles sont possibles. Les couleurs de phase restent limitées au cycle en cours et au suivant. Une observation de flux prime toujours dans la grille. La rubrique **Mes 12 prochains mois** présente les fenêtres regroupées et un simulateur de séjour. Sélectionner une date dans la grille puis ouvrir le simulateur. Utiliser une durée, saisir les dates ou choisir une seconde date dans la grille et toucher **Comme fin**. La fermeture du simulateur efface ses deux dates. Aucun événement ne quitte l’appareil ni ne s’inscrit au journal.
+Dans **Calendrier**, le signe ≈ désigne les jours où des règles sont possibles. Les couleurs de phase restent limitées au cycle en cours et au suivant. Une observation de flux prime toujours dans la grille. La rubrique **Mes 12 prochains mois** présente les fenêtres regroupées. Le simulateur est dans **Mes événements**. Sélectionner une date dans la grille puis ouvrir le simulateur. Utiliser une durée, saisir les dates ou choisir une seconde date dans la grille et toucher **Comme fin**. Fermer le formulaire abandonne les dates non enregistrées. Pour conserver un séjour, saisir un nom puis choisir **Enregistrer dans le calendrier**. Un losange repère les jours concernés. La suppression nécessite une confirmation.
+
+Les événements sont disponibles même en pause ou sans règles. Ils sont stockés avec les réglages chiffrés, inclus dans la sauvegarde et fusionnés par nom et dates à la restauration. Ils ne modifient ni les observations de santé ni l’agenda du téléphone. Seules les dates dans l’horizon prévisionnel permettent de vérifier les chevauchements.
 
 La rubrique **Variations de durée** compare les amplitudes des trois derniers cycles complets et des trois précédents quand ils existent. Elle reste consultable en pause. Le mode sans règles masque toute la rubrique de planification.
 
@@ -32,4 +34,4 @@ Dans `src/features/insights/analysis.ts`, `earlyEstimate` reste distinct de `pre
 
 `npm.cmd test -- src/features/calendar/planning.test.ts src/features/insights/analysis.test.ts src/features/reminders/plan.test.ts` couvre les bornes, la pause, les lacunes, les années bissextiles, les dates futures et les règles en cours. Lancer aussi `npm.cmd run typecheck`.
 
-À valider sur Android et iOS avec des données fictives dans le journal, car la démonstration de Tendances est isolée. Vérifier la lisibilité de ≈, la lecture vocale, les grandes polices, le clavier et le changement de mois entre les deux bornes du séjour. Tester la pause et le mode sans règles, puis une correction rétroactive du flux. Une éventuelle sauvegarde d’événements nécessiterait de définir le stockage chiffré, l’export et l’effacement. Le simulateur actuel est volontairement temporaire.
+À valider sur Android et iOS avec des données fictives dans le journal, car la démonstration de Tendances est isolée. Vérifier la lisibilité de ≈, la lecture vocale, les grandes polices, le clavier et le changement de mois entre les deux bornes du séjour. Tester la pause et le mode sans règles, puis une correction rétroactive du flux. Tester un événement enregistré, un doublon et une suppression après restauration.
