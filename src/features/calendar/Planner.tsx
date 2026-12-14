@@ -10,8 +10,8 @@ const range = ({ start, end }: Plan['windows'][number]) =>
   start === end ? short(start) : short(start) + ' – ' + short(end);
 const unavailable = {
   paused: 'Prévisions en pause dans les réglages.',
-  insufficient: 'Trois cycles complets sont nécessaires pour estimer les prochaines règles.',
-  incomplete: 'Des jours de flux manquent. Complétez le journal pour retrouver les estimations.',
+  insufficient: 'Le calendrier sur 12 mois et le simulateur de séjour nécessitent trois cycles complets.',
+  incomplete: 'Des jours de flux manquent. Complétez le journal pour retrouver les projections sur 12 mois.',
   expired: 'La dernière estimation est dépassée. Vérifiez le dernier début de règles dans votre journal.',
 };
 

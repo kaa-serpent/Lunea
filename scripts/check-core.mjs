@@ -29,7 +29,13 @@ try{
  await check('Réimport idempotent et conflits locaux conservés',()=>{const local={...data,revision:7};assert.equal(mergeImport(local,data).preview.duplicates,1);const result=mergeImport(local,{...data,entries:[{...data.entries[0],notes:'autre'},entry('2026-02-02')]});assert.equal(result.preview.added,1);assert.equal(result.preview.conflicts.length,1);assert.equal(result.merged.entries[0].notes,data.entries[0].notes);});
  await check('Restauration des paramètres sans verrouillage importé',()=>{const result=mergeImport({...data,entries:[],revision:0},{...data,settings:{...DEFAULT_SETTINGS,predictionsPaused:true,lockEnabled:true}});assert.equal(result.merged.settings.predictionsPaused,true);assert.equal(result.merged.settings.lockEnabled,false);});
  const cycles=Array.from({length:85},(_,i)=>entry(addDays('2025-01-01',i),i%28===0?'medium':'none'));
- await check('Trois cycles requis, pause, historique incomplet',()=>{assert.equal(analyzeCycles(cycles.slice(0,57)).prediction,null);assert.equal(analyzeCycles(cycles).prediction.cyclesUsed,3);assert.equal(analyzeCycles(cycles,true).prediction,null);const changed=cycles.map(e=>({...e}));changed[10].flow=undefined;assert.equal(analyzeCycles(changed).prediction,null);});
+ await check('Repère dès le premier flux, sans prévision de phases',()=>{
+   const initial=analyzeCycles(cycles.slice(0,1));
+   assert.equal(initial.earlyEstimate.estimated,'2025-01-29');
+   assert.equal(initial.prediction,null);
+   assert.equal(analyzeCycles(cycles.slice(0,1),true).earlyEstimate,null);
+ });
+ await check('Trois cycles pour les projections, pause, historique incomplet',()=>{assert.equal(analyzeCycles(cycles.slice(0,57)).prediction,null);assert.equal(analyzeCycles(cycles).prediction.cyclesUsed,3);assert.equal(analyzeCycles(cycles,true).prediction,null);const changed=cycles.map(e=>({...e}));changed[10].flow=undefined;assert.equal(analyzeCycles(changed).prediction,null);});
  await check('Spotting séparé du flux',()=>{const e=entry('2026-02-01');e.spotting=true;assert.equal(analyzeCycles([e]).starts.length,0);assert.equal(analyzeCycles([e]).spottingDays,1);});
  await check('PDF filtre les notes et échappe le HTML',()=>{assert.ok(!reportHtml(data.entries,'2026-01-01','2026-12-31',true,true).includes('<script>'));assert.ok(!reportHtml(data.entries,'2026-01-01','2026-12-31',false,true).includes('fictif'));});
  // This adapter checks envelope control flow, NOT sodium or its cryptographic interoperability.

@@ -1,11 +1,12 @@
 import { addDays, daysBetween, isCivilDate, type CivilDate, type JournalEntry } from '../../contracts';
-import { analyzeCycles, completedPeriods } from '../insights/analysis';
+import { analyzeCycles, completedPeriods, type PeriodEstimate } from '../insights/analysis';
 
 type Window = { start: CivilDate; end: CivilDate };
 type Plan = {
   today: CivilDate;
   limit: CivilDate;
   windows: Window[];
+  earlyEstimate?: PeriodEstimate;
   lengths: number[];
   reason: 'paused' | 'insufficient' | 'incomplete' | 'expired' | null;
 };
@@ -29,6 +30,12 @@ export function annualPlan(entries: JournalEntry[], today: CivilDate, paused: bo
   const lengths = periods.map(item => daysBetween(item.start, item.nextStart));
   const plan: Plan = { today, limit, windows: [], lengths, reason: analysis.predictionReason };
   const start = analysis.starts.at(-1);
+  if (analysis.earlyEstimate && start) {
+    const early = analysis.earlyEstimate;
+    if (early.end < today || daysBetween(start, today) >= 90) return { ...plan, reason: 'expired' };
+    // This is a window for onset only. The annual simulator requires known durations.
+    return { ...plan, earlyEstimate: early };
+  }
   if (!prediction || !start || !averageLength) return plan;
   if (lengths.length < 3) return { ...plan, reason: 'insufficient' };
   if (prediction.end < today || daysBetween(start, today) >= 90) return { ...plan, reason: 'expired' };

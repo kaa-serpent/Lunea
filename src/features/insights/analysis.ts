@@ -1,22 +1,34 @@
 import { addDays, daysBetween, type CivilDate, type JournalEntry, type Symptom } from '../../contracts';
 
 export interface Cycle { start: CivilDate; nextStart: CivilDate; length: number; missingFlowDays: number }
+export interface PeriodEstimate {
+  estimated: CivilDate;
+  start: CivilDate;
+  end: CivilDate;
+  cyclesUsed: number;
+}
 export interface CycleAnalysis {
   cycles: Cycle[];
   starts: CivilDate[];
   averageLength: number | null;
   /** Différence entre les durées maximale et minimale observées. */
   variability: number | null;
-  prediction: { estimated: CivilDate; start: CivilDate; end: CivilDate; cyclesUsed: number } | null;
+  /** Only this estimate can feed phase calculations, reminders and long-term planning. */
+  prediction: PeriodEstimate | null;
+  earlyEstimate: PeriodEstimate | null;
   predictionReason: 'paused' | 'insufficient' | 'incomplete' | null;
   missingFlowDays: number;
   spottingDays: number;
 }
 const hasFlow = (entry?: JournalEntry) => entry?.flow === 'light' || entry?.flow === 'medium' || entry?.flow === 'heavy';
 
-/** Recalcule depuis les dates civiles ; les jours non renseignés ne sont jamais traités comme des jours sans règles.
- * Une interruption non renseignée rend les cycles concernés incertains et bloque leur prévision.
- * Au moins trois cycles complets et sans jour de flux manquant sont nécessaires à une estimation. */
+function onset(start: CivilDate, length: number, margin: number, cyclesUsed: number): PeriodEstimate {
+  const estimated = addDays(start, Math.round(length));
+  return { estimated, start: addDays(estimated, -margin), end: addDays(estimated, margin), cyclesUsed };
+}
+
+/** A missing flow log never means "no bleeding". Keep the initial estimate separate
+ * so it cannot produce theoretical phases, annual projections or reminders. */
 export function analyzeCycles(entries: JournalEntry[], paused = false): CycleAnalysis {
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
   const byDate = new Map(sorted.map(entry => [entry.date, entry]));
@@ -35,9 +47,25 @@ export function analyzeCycles(entries: JournalEntry[], paused = false): CycleAna
   const missingFlowDays = cycles.reduce((sum, cycle) => sum + cycle.missingFlowDays, 0);
   const predictionReason = paused ? 'paused' : cycles.length < 3 ? 'insufficient' : missingFlowDays ? 'incomplete' : null;
   const margin = Math.max(1, Math.ceil((variability ?? 0) / 2));
-  const estimated = averageLength === null || !starts.length ? null : addDays(starts[starts.length - 1], Math.round(averageLength));
-  return { cycles, starts, averageLength, variability, missingFlowDays, spottingDays: sorted.filter(entry => entry.spotting === true).length,
-    prediction: !predictionReason && estimated ? { estimated, start: addDays(estimated, -margin), end: addDays(estimated, margin), cyclesUsed: cycles.length } : null, predictionReason };
+  const last = starts.at(-1);
+  const prediction = !predictionReason && last && averageLength !== null
+    ? onset(last, averageLength, margin, cycles.length) : null;
+  let earlyEstimate: PeriodEstimate | null = null;
+  if (last && !paused && !prediction) {
+    // Bleeding duration does not determine cycle length. Never learn from gaps.
+    earlyEstimate = averageLength === null || missingFlowDays
+      ? onset(last, 28, 7, 0)
+      : onset(last, averageLength, Math.max(7, margin), cycles.length);
+  }
+  return { cycles, starts, averageLength, variability, missingFlowDays,
+    spottingDays: sorted.filter(entry => entry.spotting === true).length,
+    prediction, earlyEstimate, predictionReason };
+}
+
+export function earlyEstimateNote(cyclesUsed: number) {
+  if (!cyclesUsed) return 'Lunea suppose un cycle de 28 jours à partir du premier jour des dernières règles saisies. Votre cycle peut être plus court ou plus long.';
+  return cyclesUsed === 1 ? 'Estimation basée sur un seul cycle. La date peut varier.'
+    : 'Estimation basée sur deux cycles seulement. La date peut varier.';
 }
 
 /** Calendar landmarks only. Flow data cannot confirm ovulation. */

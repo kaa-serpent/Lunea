@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { addDays, daysBetween, type JournalEntry } from '../../contracts';
 import { Icon, useTheme, type Theme } from '../../ui';
 import { bandColor, datePositions, phaseColors, phaseTints, phaseNames, polar, type Segments } from './ringGeometry';
-import { cycleSegments, phaseDates, type CycleAnalysis } from './analysis';
+import { earlyEstimateNote, cycleSegments, phaseDates, type CycleAnalysis } from './analysis';
 
 const phases = {
   Règles: 'Le premier jour des règles marque le début du cycle et de la phase folliculaire.',
@@ -54,13 +54,15 @@ export function CycleRing({ analysis, entries, today, detailed = false }: {
   const start = analysis.starts.at(-1);
   const day = start ? daysBetween(start, today) + 1 : 0;
   const { prediction, predictionReason } = analysis;
-  const current = prediction && prediction.end >= today && day <= 90 ? prediction : null;
+  const next = prediction ?? analysis.earlyEstimate;
+  const current = next && next.end >= today && day <= 90 ? next : null;
+  const early = current && analysis.earlyEstimate;
   const segments = React.useMemo(() => cycleSegments(entries, analysis, today), [entries, analysis, today]);
   const dates = !segments && start && day <= 90 ? phaseDates(entries, start, today) : null;
   const large = fontScale > 1.05 || size < 210;
   const estimate = current && <View style={ring.center}>
-    <Text style={styles.muted}>{current.estimated < today ? 'Date prévue' : 'Règles estimées'}</Text>
-    <Text style={ring.date}>{shortDate(current.estimated)}</Text>
+    <Text style={styles.muted}>{early ? 'Règles possibles' : current.estimated < today ? 'Date prévue' : 'Règles estimées'}</Text>
+    <Text style={ring.date}>{early ? '≈ ' : ''}{shortDate(current.estimated)}</Text>
   </View>;
   const positions = segments ? datePositions(segments, size, width - 40) : [];
   function label(name: Phase, index: number) {
@@ -106,12 +108,14 @@ export function CycleRing({ analysis, entries, today, detailed = false }: {
     {large && estimate}
     {dates?.afterPeriod && <Text style={ring.caption}>Règles · {shortDate(dates.start)} au {shortDate(addDays(dates.afterPeriod, -1))} · {daysBetween(dates.start, dates.afterPeriod)} j</Text>}
     {selected && <Text style={[ring.caption, { color: phaseInks[phaseNames.indexOf(selected)] }]}>{phases[selected]}</Text>}
-    <Text style={ring.caption}>{segments ? '≈ Dates théoriques · Ne pas utiliser comme contraception' : 'Schéma indicatif · Durées indisponibles'}</Text>
-    {current ? <Text style={ring.caption}>Du {shortDate(current.start)} au {shortDate(current.end)} · {current.cyclesUsed} cycles</Text> :
-      <Text style={ring.caption}>{prediction ? (prediction.end < today ? 'La période estimée est passée.' : 'Estimation indisponible.') :
+    {!early && <Text style={ring.caption}>{segments ? '≈ Dates théoriques · Ne pas utiliser comme contraception' : 'Schéma indicatif · Durées indisponibles'}</Text>}
+    {early ? <>
+      <Text style={[ring.caption, { color: colors.accent, fontWeight: '700' }]}>Début très approximatif · du {shortDate(early.start)} au {shortDate(early.end)}</Text>
+      <Text style={ring.caption}>{earlyEstimateNote(early.cyclesUsed)}</Text>
+    </> : current ? <Text style={ring.caption}>Du {shortDate(current.start)} au {shortDate(current.end)} · {current.cyclesUsed} cycles</Text> :
+      <Text style={ring.caption}>{next ? (next.end < today ? 'La période estimée est passée.' : 'Estimation indisponible.') :
         predictionReason === 'paused' ? 'Prévisions en pause' :
-        predictionReason === 'incomplete' ? 'Flux manquant sur des cycles passés. Estimation indisponible.' :
-        !start ? 'Notez vos règles pour commencer le suivi.' : 'Estimation après 3 cycles complets.'}</Text>}
+        'Notez le premier jour de vos règles pour obtenir une première estimation.'}</Text>}
     {detailed && start && day <= 90 && <Observations entries={entries} start={start} days={day} />}
     {day > 90 && <Text style={ring.caption}>Dernier début de règles il y a plus de 90 jours.</Text>}
   </View>;

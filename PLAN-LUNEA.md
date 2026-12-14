@@ -27,7 +27,7 @@ Lunea est une application gratuite de suivi menstruel pour Android et iPhone. Ap
 | Données | Contenu saisi et paramètres portables versionnés. Identifiants stables pour les champs personnalisés. Les analyses et prévisions se recalculent après import. Les clés locales et autorisations système se configurent sur le nouveau téléphone. |
 | Stockage | Types communs, interface du journal, méthodes d’aperçu et d’application de l’import, transactions et migrations. Sérialiser les mutations concurrentes. Prévoir des jeux de données fictifs partagés. |
 | Dates | Conserver la date choisie et la restaurer telle quelle, même si le fuseau horaire change. Utiliser les horodatages UTC pour les métadonnées d’écriture. |
-| Prévisions | Afficher les dates saisies et estimées distinctement. Partir d’au moins trois cycles complets pour le prototype, afficher le nombre de cycles utilisés et élargir la plage quand la variabilité augmente. Figer la règle et ses cas limites avant la bêta. Les prévisions servent à anticiper les règles. Les observations de fertilité, si ajoutées, restent des mesures consignées. [CDC](https://www.cdc.gov/contraception/hcp/usspr/standard-days-method.html) |
+| Prévisions | Afficher les dates saisies et estimées distinctement. Donner un [repère très approximatif](docs/planning.md) dès le premier flux, en supposant 28 jours au départ. Utiliser ensuite les durées complètes et réserver les projections longues à trois cycles complets au moins. Figer la règle et ses cas limites avant la bêta. Les prévisions servent à anticiper les règles. Les observations de fertilité, si ajoutées, restent des mesures consignées. [CDC](https://www.cdc.gov/contraception/hcp/usspr/standard-days-method.html) |
 
 ## Sauvegarde portable `.lunea`
 

@@ -1,10 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, type JournalEntry } from '../../contracts';
-import { analyzeCycles, phaseDates } from './analysis';
+import { analyzeCycles, calendarPhases, cycleSegments, phaseDates } from './analysis';
 const entry = (date: string, flow: JournalEntry['flow'] = 'none'): JournalEntry => ({ id: date, date, flow, symptoms: {}, notes: '', customValues: {}, createdAt: '', updatedAt: '' });
 const sample = () => Array.from({ length: 85 }, (_, i) => entry(addDays('2025-01-01', i), i % 28 === 0 ? 'medium' : 'none'));
 describe('analyzeCycles', () => {
-  it('requires three complete cycles and respects pause', () => {
+  it('anchors the rough estimate to the first flow day, including after a correction', () => {
+    const days = Array.from({ length: 5 }, (_, i) => entry(addDays('2026-03-01', i), 'light'));
+    const expected = { estimated: '2026-03-29', start: '2026-03-22', end: '2026-04-05', cyclesUsed: 0 };
+    expect(analyzeCycles(days.slice(0, 1)).earlyEstimate).toEqual(expected);
+    expect(analyzeCycles(days.slice(1)).earlyEstimate?.estimated).toBe('2026-03-30');
+    const result = analyzeCycles([...days].reverse());
+    expect(result.earlyEstimate).toEqual(expected);
+    expect(result.averageLength).toBeNull();
+    expect(result.prediction).toBeNull();
+    expect(cycleSegments(days, result, '2026-03-05')).toBeNull();
+    expect(calendarPhases(days, '2026-03-05', false).size).toBe(0);
+    expect(analyzeCycles(days, true).earlyEstimate).toBeNull();
+    expect(analyzeCycles([]).earlyEstimate).toBeNull();
+    expect(analyzeCycles([{ ...entry('2026-03-01'), spotting: true }]).earlyEstimate).toBeNull();
+  });
+  it('uses the measured length after one cycle, then the mean, then retires the rough estimate', () => {
+    const data = sample();
+    data[28].flow = 'none';
+    data[30].flow = 'heavy';
+    expect(analyzeCycles(data.slice(0, 31)).earlyEstimate).toEqual({
+      estimated: '2025-03-02', start: '2025-02-23', end: '2025-03-09', cyclesUsed: 1,
+    });
+    expect(analyzeCycles(data.slice(0, 57)).earlyEstimate).toEqual({
+      estimated: '2025-03-26', start: '2025-03-19', end: '2025-04-02', cyclesUsed: 2,
+    });
+    expect(analyzeCycles(data).earlyEstimate).toBeNull();
+    data[10].flow = undefined;
+    expect(analyzeCycles(data).earlyEstimate?.cyclesUsed).toBe(0);
+  });
+  it('requires three complete cycles for extended predictions and respects pause', () => {
     const data = sample();
     expect(analyzeCycles(data.slice(0, 57)).predictionReason).toBe('insufficient');
     expect(analyzeCycles(data).prediction).toEqual({ estimated: '2025-04-23', start: '2025-04-22', end: '2025-04-24', cyclesUsed: 3 });

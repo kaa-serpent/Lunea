@@ -17,6 +17,12 @@ it('excludes expired appointments and predictions without sufficient observation
   expect(planReminders(settings, [], new Date(day + 'T10:00:00'))).toHaveLength(2);
 });
 
+it('does not schedule health alerts from the initial rough estimate', () => {
+  const first = demoSnapshot(day).entries[0];
+  expect(planReminders(settings, [{ ...first, date: day }], now).map(item => item.key))
+    .toEqual(['pill', 'medicine', 'appointment']);
+});
+
 it('suspends predictive notifications only when paused or tracking without periods', () => {
   const { entries } = demoSnapshot(day);
   entries.forEach(entry => { entry.symptoms.fatigue = 2; });

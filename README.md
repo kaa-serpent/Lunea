@@ -33,6 +33,10 @@
 
 **Comment se passe ma journée ?** Le cercle situe la journée dans le cycle. Notez le flux, les petites pertes, la douleur, la fatigue ou l’humeur. Ajoutez une note libre ou créez vos propres champs. Une journée sans saisie reste distincte d’une journée sans symptôme.
 
+**Quand mes prochaines règles pourraient-elles commencer ?** Enregistrez le premier jour de flux, puis les autres jours de règles. Le journal et le calendrier donnent tout de suite une plage **très approximative**, sans attendre la fin du cycle. Si vous avez noté vos règles du 1er au 5 mars, Lunea affiche un début possible vers le 29 mars, entre le 22 mars et le 5 avril. Le calcul part du 1er mars. La durée des saignements ne permet pas de déduire la durée du cycle.
+
+Au départ, Lunea suppose un cycle de 28 jours. Dès qu’un ou deux cycles complets sont disponibles, leur durée moyenne remplace cette hypothèse. Si le flux manque dans l’historique terminé, le repère revient à 28 jours. Les dates réelles peuvent sortir de la plage affichée. [Comprendre le calcul](docs/planning.md)
+
 **Est-ce que mes symptômes reviennent au même moment ?** Comparez les phases et les habitudes sur 90 jours, 180 jours ou tout l’historique. Par exemple, Lunea peut montrer à quelle fréquence vous avez signalé de la fatigue les jours où vous avez moins dormi. Ces observations ne prouvent pas de lien de cause à effet.
 
 **Mes règles pourraient-elles tomber pendant un voyage ?** Sélectionnez les dates d’un séjour dans le calendrier. Le simulateur indique les chevauchements possibles sur les douze prochains mois, avec une marge qui augmente à mesure que l’échéance s’éloigne.
@@ -46,7 +50,7 @@
 | Activer les rappels locaux, le thème sombre, le mode discret ou le suivi sans règles | Plus → Réglages et confidentialité |
 
 > [!IMPORTANT]
-> Les prévisions demandent au moins trois cycles complets avec le flux renseigné chaque jour. Vous pouvez les mettre en pause. Les dates restent approximatives et ne permettent ni de confirmer une ovulation ni de choisir des jours sans risque de grossesse. Lunea ne pose pas de diagnostic.
+> Les projections sur douze mois, les phases futures et les rappels prédictifs demandent au moins trois cycles complets avec le flux renseigné chaque jour. Vous pouvez les mettre en pause. Les dates restent approximatives et ne permettent ni de confirmer une ovulation ni de choisir des jours sans risque de grossesse. Lunea ne pose pas de diagnostic.
 
 ## Vos données
 

@@ -18,6 +18,20 @@ describe('Planification sur douze mois', () => {
     expect(plan.windows.every(item => item.start >= today && item.end <= plan.limit)).toBe(true);
   });
 
+  it('montre uniquement le prochain début même sans saisies entre les règles et aujourd’hui', () => {
+    const entries = sample().slice(0, 4);
+    const start = entries[0].date;
+    const date = addDays(start, 12);
+    const plan = annualPlan([...entries, { ...entries[0], date: addDays(date, 1) }], date, false);
+    expect(plan.earlyEstimate?.estimated).toBe(addDays(start, 28));
+    expect(plan.windows).toEqual([]);
+    expect(checkEvent(plan, date, date)).toBeNull();
+    expect(annualPlan(entries, date, true).earlyEstimate).toBeUndefined();
+    expect(annualPlan(entries, addDays(start, 35), false).earlyEstimate).toBeDefined();
+    expect(annualPlan(entries, addDays(start, 36), false).reason).toBe('expired');
+    expect(annualPlan(entries, addDays(start, 36), false).earlyEstimate).toBeUndefined();
+  });
+
   it('gère les anniversaires bissextiles', () => {
     expect(annualPlan([], '2028-02-29', false).limit).toBe('2029-02-28');
     expect(annualPlan([], '2027-03-01', false).limit).toBe('2028-02-29');
