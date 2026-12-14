@@ -57,6 +57,10 @@ Le [widget Android et iOS](docs/widget-android.md) ouvre le journal. Afficher le
 
 ## Vos données
 
+**Contraception** propose un comparateur et une sélection de pilules françaises consultables hors ligne. À l’ouverture de **Pilules** ou sur « Actualiser », Lunea vérifie la connexion puis demande directement les trois [flux gynécologiques de l’ANSM](https://ansm.sante.fr/page/flux-rss). Le serveur reçoit l’adresse IP de connexion. Les recherches, les sélections et le journal restent sur le téléphone. La fermeture de la rubrique ou le passage en arrière-plan interrompt la collecte.
+
+Les 100 dernières publications correspondantes sont conservées dans un cache local distinct du journal. Les flux couvrent seulement la journée en cours. L’historique peut donc être incomplet. Les fiches médicales sont intégrées à l’application et ne changent pas avec les flux.
+
 Le journal est chiffré sur l’appareil avec **SQLCipher**. Les analyses sont calculées localement. Le verrouillage facultatif utilise la biométrie ou le code du téléphone. Le mode discret masque le journal au retour dans l’application et les rappels utilisent un texte neutre. Les « Petits mots doux » sont facultatifs et ne citent aucune donnée du journal.
 
 | Fichier | À quoi sert-il ? | À savoir |

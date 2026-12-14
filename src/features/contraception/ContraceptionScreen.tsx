@@ -1,0 +1,148 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Button, Card, Choice, Icon, useTheme } from '../../ui';
+import { comparison, families, guide, medicines, methods, missed, normalize, pills, reviewed } from './catalog';
+import { NewsPanel } from './NewsPanel';
+import { Source } from './Source';
+
+const sections = ['Méthodes', 'Pilules', 'Urgence'] as const;
+const ameli = 'https://www.ameli.fr/assure/remboursements/rembourse/contraception-ivg/contraception';
+
+export function ContraceptionScreen() {
+  const { styles, colors } = useTheme();
+  const [section, select] = useState<typeof sections[number]>('Méthodes');
+  return <View style={{ flex: 1 }}>
+    <View style={[styles.row, { paddingHorizontal: 20, paddingVertical: 8 }]}>
+      {sections.map(name => <Choice key={name} title={name} selected={section === name} onPress={() => select(name)} />)}
+    </View>
+    <ScrollView key={section} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      {section === 'Méthodes' ? <Methods /> : section === 'Pilules' ? <Pills /> : <Emergency />}
+      <Card>
+        <Text style={styles.eyebrow}>FRANCE · {reviewed.toUpperCase()}</Text>
+        <Text style={styles.muted}>Ces repères ne remplacent pas une consultation. Pour vérifier les contre-indications, les interactions et le retour de la fertilité, parlez de votre situation à un médecin, une sage-femme ou un pharmacien.</Text>
+        <Source label="Prise en charge et remboursement · Ameli" url={ameli} />
+        <Text style={[styles.muted, { color: colors.green }]}>Les fiches sont accessibles hors ligne. Les liens externes nécessitent Internet.</Text>
+      </Card>
+    </ScrollView>
+  </View>;
+}
+
+function Filter({ placeholder, value, change }: { placeholder: string; value: string; change: (s: string) => void }) {
+  const { styles, colors } = useTheme();
+  return <View style={[styles.input, { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 0 }]}>
+    <Icon name="search-outline" size={20} color={colors.muted} />
+    <TextInput autoCorrect={false} autoCapitalize="none" accessibilityLabel={placeholder} placeholder={placeholder}
+      placeholderTextColor={colors.muted} style={{ flex: 1, minHeight: 48, color: colors.ink, fontSize: 16 }}
+      value={value} onChangeText={change} />
+    {!!value && <Pressable accessibilityRole="button" accessibilityLabel="Effacer la recherche" hitSlop={12} onPress={() => change('')}>
+      <Icon name="close-circle" size={22} color={colors.muted} />
+    </Pressable>}
+  </View>;
+}
+
+function Entry({ name, summary, children }: { name: string; summary: string; children: React.ReactNode }) {
+  const { styles, colors } = useTheme();
+  const [open, toggle] = useState(false);
+  return <Card>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => toggle(!open)}
+      style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Text style={styles.subtitle}>{name}</Text>
+        <Text style={styles.muted}>{summary}</Text>
+      </View>
+      <Icon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.accent} />
+    </Pressable>
+    {open && children}
+  </Card>;
+}
+
+type Method = typeof methods[number];
+const rate = (m: Method) => [m.usual, m.perfect].map(n => String(n).replace('.', ',') + ' %').join(' / ');
+
+function Methods() {
+  const { styles, colors } = useTheme();
+  const [query, search] = useState('');
+  const [filter, setFilter] = useState('Toutes');
+  const [selected, select] = useState<Method[]>([]);
+  const results = methods.filter(m => normalize(m.name + ' ' + m.detail).includes(normalize(query)) &&
+    (filter === 'Toutes' || filter === m.family || (filter === 'Protection IST' && m.ist)
+      || (filter === 'Longue durée' && /ans|années/.test(m.rhythm))));
+  return <>
+    <Text accessibilityRole="header" style={styles.title}>Comparer les méthodes</Text>
+    <Filter placeholder="Implant, stérilet, pilule…" value={query} change={search} />
+    <View style={styles.row}>
+      {['Toutes', ...families, 'Protection IST', 'Longue durée'].map(f =>
+        <Choice key={f} title={f} selected={filter === f} onPress={() => setFilter(f)} />)}
+    </View>
+    <View style={{ backgroundColor: colors.greenSoft, padding: 16, gap: 10, borderRadius: 18 }}>
+      <Text style={[styles.label, { color: colors.green }]}>Efficacité sur un an · courante / théorique</Text>
+      <Text style={styles.text}>Le premier chiffre tient compte des oublis et erreurs. Le second suppose une utilisation parfaite. Seuls les préservatifs réduisent aussi le risque d’IST.</Text>
+      <Text style={styles.muted}>Prix indicatifs avant remboursement. Choisissez jusqu’à trois méthodes.</Text>
+      {selected.map(m => <View key={m.name}>
+        <Text style={styles.label}>{m.name} · {rate(m)}</Text>
+        <Text style={styles.text}>{m.family} · {m.rhythm} · {m.price}</Text>
+        <Text style={styles.muted}>{m.ist ? 'Réduction du risque d’IST' : 'Aucune protection contre les IST'}</Text>
+      </View>)}
+      {!!selected.length && <Button title="Effacer la sélection" variant="secondary" onPress={() => select([])} />}
+    </View>
+    <Source label="Tableau de référence · Santé publique France" url={comparison} />
+    {!results.length && <Text style={styles.muted}>Aucune méthode pour ces critères.</Text>}
+    {results.map(m => {
+      const included = selected.includes(m);
+      return <View key={m.name} style={{ gap: 10 }}>
+        <Entry name={m.name} summary={m.rhythm + ' · ' + rate(m)}>
+          <Text style={styles.text}>{m.detail}</Text>
+          <Text style={styles.label}>{m.family} · {m.price}</Text>
+          <Source label="Fiche de Santé publique France" url={m.url} />
+        </Entry>
+        <Choice title={included ? 'Retirer de la comparaison' : 'Comparer · ' + selected.length + '/3'} selected={included}
+          disabled={!included && selected.length >= 3}
+          onPress={() => select(included ? selected.filter(other => other !== m) : [...selected, m])} />
+      </View>;
+    })}
+    <Text style={styles.muted}>La rubrique Pilules consulte automatiquement les flux de l’ANSM à son ouverture si vous êtes en ligne. Aucune recherche ni donnée du journal n’est envoyée.</Text>
+  </>;
+}
+
+function Pills() {
+  const { styles, colors } = useTheme();
+  const [query, search] = useState('');
+  const results = pills.filter(p => normalize([p.name, p.composition, p.combined ? 'combinée' : 'progestative'].join(' ')).includes(normalize(query)));
+  return <>
+    <Text accessibilityRole="header" style={styles.title}>Trouver une pilule</Text>
+    <Filter placeholder="Nom, substance ou famille" value={query} change={search} />
+    <Text style={styles.muted}>Sélection de {pills.length} pilules quotidiennes. Les effets cités sont des exemples. Vérifiez le nom complet et la notice de votre boîte avant toute prise ou en cas d’oubli.</Text>
+    <Source label="En cas d’oubli · Santé publique France" url={missed} />
+    <NewsPanel />
+    {results.map(p => <Entry key={p.name} name={p.name} summary={(p.combined ? 'Combinée' : 'Progestative') + ' · ' + p.composition}>
+      <Text style={styles.label}>Effets indésirables possibles</Text>
+      <Text style={styles.text}>{p.effects}</Text>
+      <Text style={styles.muted}>Très fréquent ≥ 10 % · fréquent de 1 à moins de 10 % · peu fréquent de 0,1 à moins de 1 %.</Text>
+      {p.combined && <Text style={styles.text}>Les contraceptifs combinés augmentent le risque de caillot sanguin. Signalez notamment toute migraine avec aura ou tout antécédent de thrombose au prescripteur.</Text>}
+      <Text style={[styles.text, { color: colors.danger }]}>Douleur thoracique, essoufflement soudain ou jambe gonflée et douloureuse d’un seul côté ? Appelez le 15 ou le 112.</Text>
+      <Text style={styles.muted}>Consultez les rubriques 2 à 4 de la notice pour les interactions, la prise, les oublis et les effets indésirables.</Text>
+      <Source label={'Fiche et notice officielle · ' + p.name} url={p.url} />
+    </Entry>)}
+    {!results.length && <Text style={styles.muted}>Cette recherche ne donne aucun résultat dans la sélection locale.</Text>}
+    <Source label="Toutes les spécialités · Base publique des médicaments" url={medicines} />
+  </>;
+}
+
+function Emergency() {
+  const { styles } = useTheme();
+  const url = guide + 'la-contraception-d-urgence/contraception-d-urgence-';
+  return <>
+    <Text accessibilityRole="header" style={styles.title}>Après un rapport à risque</Text>
+    <Text style={styles.text}>Demandez conseil dès maintenant en pharmacie, même en cas de doute. En France, la contraception d’urgence hormonale y est gratuite et sans ordonnance.</Text>
+    <Card>
+      <Text style={styles.subtitle}>Contraception orale</Text>
+      <Text style={styles.text}>À prendre le plus tôt possible. Le délai maximal après le rapport est de 72 h pour le lévonorgestrel et de 120 h pour l’ulipristal. Signalez vos traitements et demandez quand reprendre votre contraception habituelle.</Text>
+      <Source label="Délais · Santé publique France" url={url + 'quels-sont-les-delais'} />
+    </Card>
+    <Card>
+      <Text style={styles.subtitle}>DIU au cuivre</Text>
+      <Text style={styles.text}>Contactez sans attendre une sage-femme ou un médecin pour évaluer la possibilité d’une pose dans les 5 jours. Le DIU peut ensuite rester en place comme contraception régulière.</Text>
+      <Source label="Où consulter · Santé publique France" url={url + 'ou-se-la-procurer'} />
+    </Card>
+  </>;
+}

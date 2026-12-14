@@ -7,6 +7,7 @@ import { JournalScreen } from './src/features/journal/JournalScreen';
 import { CalendarScreen } from './src/features/calendar/CalendarScreen';
 import { BackupScreen } from './src/features/backup/BackupScreen';
 import { InsightsScreen } from './src/features/insights/InsightsScreen';
+import { ContraceptionScreen } from './src/features/contraception/ContraceptionScreen';
 import { ReportScreen } from './src/features/report/ReportScreen';
 import { PrivacyGate, SettingsScreen } from './src/features/privacy';
 import { clearWidget, syncWidget } from './src/features/widget';
@@ -14,10 +15,11 @@ import { KindnessBanner } from './src/features/reminders/KindnessBanner';
 import { syncReminders } from './src/features/reminders';
 import { Button, Icon, themes, ThemeContext, type Theme } from './src/ui';
 
-type Tab = 'journal' | 'calendar' | 'insights' | 'more' | 'backup' | 'report' | 'settings';
+type Tab = 'journal' | 'calendar' | 'insights' | 'contraception' | 'more' | 'backup' | 'report' | 'settings';
 const tabs = [
   ['journal', 'Journal', 'book-outline'], ['calendar', 'Calendrier', 'calendar-outline'],
-  ['insights', 'Analyses', 'stats-chart-outline'], ['more', 'Plus', 'ellipsis-horizontal'],
+  ['insights', 'Analyses', 'stats-chart-outline'], ['contraception', 'Contraception', 'medical-outline'],
+  ['more', 'Plus', 'ellipsis-horizontal'],
 ] as const;
 const tools = [
   ['settings', 'Réglages et confidentialité', 'Rappels, verrouillage et prévisions', 'options-outline'],
@@ -114,6 +116,7 @@ export default function App() {
         </View>
         {tab === 'calendar' && <CalendarScreen snapshot={snapshot} saveEvents={async events => { await repository.updateSettings({ events }); await refresh(); }} onSelect={d => replaceDraft(() => { setDate(d); setJournalVersion(version => version + 1); setTab('journal'); })} />}
         {tab === 'insights' && <InsightsScreen snapshot={snapshot} />}
+        {tab === 'contraception' && <ContraceptionScreen />}
         {tab === 'more' && <ScrollView contentContainerStyle={styles.page}>
           <Text accessibilityRole="header" style={styles.title}>Mon espace</Text>
           {tools.map(([key, title, detail, icon]) =>
@@ -134,7 +137,7 @@ export default function App() {
         return <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setTab(key)}
           style={({ pressed }) => [shell.tab, selected && { backgroundColor: colors.accentSoft }, pressed && { opacity: 0.7 }]}>
           <Icon name={icon} size={23} color={selected ? colors.accent : colors.muted} />
-          <Text style={[shell.tabLabel, selected && { color: colors.accent, fontWeight: '700' }]}>{label}</Text>
+          <Text style={[shell.tabLabel, selected && { color: colors.accent, fontWeight: '700' }]}>{key === 'contraception' ? 'Contra­ception' : label}</Text>
         </Pressable>;
       })}</View>
     </PrivacyGate>}
