@@ -1,8 +1,9 @@
 ﻿import { expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, type Routine } from '../../contracts';
+import { addDays, DEFAULT_SETTINGS, type Routine } from '../../contracts';
 import { demoSnapshot } from '../insights/demo';
 import { mergeImport } from '../../storage/merge';
 import { validateSnapshot } from '../../storage/validation';
+import { byPhase, comfort, everyday, enjoy } from './messages';
 import { planReminders } from './plan';
 
 const day = '2026-03-05';
@@ -101,4 +102,16 @@ it('privilégie le ressenti du jour et ne le projette pas sur les jours suivants
     expect(planReminders({ ...gentle, ...privacy }, entries, wednesday)).toEqual(generic);
   current.symptoms.mood = 0;
   expect(planReminders(gentle, entries, wednesday)[0].message).not.toBe(support[0].message);
+});
+
+it('propose onze variantes distinctes par contexte, même pour un seul jour de la semaine', () => {
+  const groups = [comfort, enjoy, everyday, ...byPhase];
+  expect(groups).toHaveLength(7);
+  expect(groups.every(group => group.length === 11)).toBe(true);
+  expect(new Set(groups.flat()).size).toBe(77);
+  const messages = everyday.map((_, week) => {
+    const date = addDays('2026-03-04', week * 7);
+    return planReminders(gentle, [], new Date(date + 'T09:00:00'))[0].message;
+  });
+  expect(new Set(messages)).toEqual(new Set(everyday));
 });

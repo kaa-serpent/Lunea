@@ -26,11 +26,13 @@ Application mobile gratuite, locale, sans compte ni abonnement. Les modes parten
 
 Dans Plus → Réglages et confidentialité, activer cette option indépendante, désactivée par défaut. Les notifications locales sont programmées sur 14 jours au chargement du journal et après chaque modification. Sans nouvelle ouverture ni modification, elles s’arrêtent ensuite. Le mercredi et le dimanche à 14 h, le message privilégie l’inconfort émotionnel renseigné le jour même. Un zéro explicite invite à savourer un moment agréable. Sans saisie, la phase du cercle oriente le choix des mots si elle est disponible. Les modes discret et verrouillé utilisent toujours une phrase générale.
 
+Le catalogue de `src/features/reminders/messages.ts` contient 77 messages répartis en sept groupes de onze. La rotation dépend de la date, sans stockage supplémentaire. Chaque groupe compte un nombre impair de variantes pour que les mercredis seuls ou les dimanches seuls parcourent aussi toute la liste.
+
 Sur téléphone, vérifier le refus de permission, la bannière fermable de dix secondes dans l’app, la notification silencieuse en arrière-plan et l’annulation des prochaines échéances après désactivation. L’heure de livraison et l’affichage en bannière système dépendent du téléphone. Utiliser une nouvelle compilation après le commit 1cc6711.
 
 ## Validation et prochaine session
 
-1. Depuis un clone propre avec Node 24, exécuter `npm ci`, `npm run test:core` et `npm run check`. Le 14 décembre, TypeScript, 113 tests Vitest et les 10 contrôles du cœur passent.
+1. Depuis un clone propre avec Node 24, exécuter `npm ci`, `npm run test:core` et `npm run check`. Le 14 décembre, TypeScript, 114 tests Vitest et les 10 contrôles du cœur passent.
 2. Exécuter `npx expo export --platform all` pour contrôler les bundles. Un export Metro ne produit ni APK ni IPA.
 3. Dans une copie de travail de test, lancer `npm run prebuild` puis `npm run android`, ou `npm run ios` sous macOS. Les dossiers natifs sont générés. Éviter de régénérer par-dessus des adaptations locales non sauvegardées. Expo Go ne fournit pas SQLCipher et libsodium.
 4. Sur une installation de test, utiliser exclusivement des données fictives. Vérifier les cas des tableaux et les scénarios détaillés dans chaque fiche. Conserver la protection des captures. Consulter VALIDATION.md pour les essais réalisés avec des données fictives.
