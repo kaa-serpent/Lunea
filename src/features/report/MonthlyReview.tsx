@@ -16,11 +16,12 @@ export function MonthlyReview({ entries, today, periodFree = false, demo }: {
   const [busy, setBusy] = useState(false);
   let month = previousMonth(today);
   for (let i = 0; i < offset; i++) month = previousMonth(month);
-  const review = React.useMemo(() => expanded ? monthlyReview(entries, month, symptoms, periodFree) : null,
-    [entries, month, symptoms, periodFree, expanded]);
+  const review = React.useMemo(() => monthlyReview(entries, month, symptoms, periodFree),
+    [entries, month, symptoms, periodFree]);
   return <Card>
     <Button title={expanded ? 'Masquer le bilan mensuel' : 'Voir le bilan mensuel'} variant="secondary" onPress={() => setExpanded(!expanded)} />
-    {review && <>
+    {!expanded && <Text style={styles.muted}>{review.headings[0]} · {review.rows[0][1]} jours renseignés, contre {review.rows[0][2]} le mois précédent.</Text>}
+    {expanded && <>
       <View style={styles.row}>
         <Choice title="Mois précédent" selected={false} disabled={offset >= 11} onPress={() => setOffset(offset + 1)} />
         <Choice title="Mois suivant" selected={false} disabled={!offset} onPress={() => setOffset(offset - 1)} />

@@ -20,7 +20,12 @@ it('génère un raccourci Android privé et conserve les autres receivers au sec
     const code = await read('java/app/lunea/mobile/LuneaWidget.java');
     expect(code).toContain('PendingIntent.FLAG_IMMUTABLE');
     expect(code).toContain('lunea://journal');
-    expect(code).not.toMatch(/SharedPreferences|SQLite|setTextViewText/);
+    expect(code).not.toMatch(/SharedPreferences|SQLite|putExtra/);
+    expect(code).toContain('setAndAllowWhileIdle');
+    expect(code).toContain('setImageViewBitmap');
+    const registration = { contents: 'PackageList(this).packages.apply {\n}' };
+    for (let i = 0; i < 2; i++) await mods.mainApplication({ modRequest, modResults: registration });
+    expect(registration.contents.match(/add\(LuneaWidgetPackage\(\)\)/g)).toHaveLength(1);
     expect(await read('res/xml/lunea_widget.xml')).toContain('android:updatePeriodMillis="0"');
     expect(await read('res/layout/lunea_widget.xml')).toContain('@drawable/lunea_widget_ring');
   } finally {

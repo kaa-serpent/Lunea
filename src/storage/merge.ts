@@ -35,8 +35,14 @@ export function mergeImport(local: RepositorySnapshot, input: DataSnapshot): { p
   const dates = incoming.entries.map(e => e.date).sort();
   const preview = { revision: local.revision, snapshot: incoming, added, duplicates, conflicts, fieldConflicts, period: dates.length ? { start: dates[0], end: dates[dates.length - 1] } : null };
   // Restoring a file must never subscribe this device to additional notifications.
+  const events = [...(local.settings.events ?? [])];
+  for (const event of incoming.settings.events ?? []) {
+    if (!events.some(item => item.name === event.name && item.from === event.from && item.to === event.to)) events.push(event);
+  }
   const settings = local.entries.length === 0 ? { ...incoming.settings, lockEnabled: local.settings.lockEnabled,
-    alerts: local.settings.alerts, reminderEnabled: local.settings.reminderEnabled } : local.settings;
+    widgetEnabled: local.settings.widgetEnabled, routines: local.settings.routines,
+    alerts: local.settings.alerts, reminderEnabled: local.settings.reminderEnabled } : { ...local.settings };
+  if (events.length) settings.events = events;
   return { preview, merged: { schemaVersion: 1, entries, customFields: fields, settings } };
 }
 

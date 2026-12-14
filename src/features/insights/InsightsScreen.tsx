@@ -6,7 +6,8 @@ import { analyzeCycles, completedPeriods } from './analysis';
 import { CycleRing } from './CycleRing';
 import { CycleBars, PhaseComparison, SymptomChart } from './Charts';
 import { demoSnapshot } from './demo';
-import { dailyAssociations, premenstrualPatterns } from './personal';
+import { dailyAssociations, premenstrualPatterns, symptomTrend } from './personal';
+import { FertilityChart } from '../journal/FertilityChart';
 import { Library } from './DailyGuide';
 import { MonthlyReview } from '../report/MonthlyReview';
 import { matchesMeasure, measureId, measures } from '../journal/health';
@@ -31,6 +32,7 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
   const missing = cycles.reduce((sum, cycle) => sum + cycle.missingFlowDays, 0);
   const lengths = (duration === 'cycles' ? cycles : periods).map(item => item.length);
   const spotting = entries.filter(entry => entry.spotting).length;
+  const trend = React.useMemo(() => symptomTrend(entries, symptom, today), [entries, symptom, today]);
   const patterns = React.useMemo(() => active.settings.periodFree ? [] : premenstrualPatterns(currentEntries, currentAnalysis, today),
     [active.settings.periodFree, currentEntries, currentAnalysis, today]);
   const associations = React.useMemo(() => dailyAssociations(entries, symptom)
@@ -85,6 +87,17 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
         <Choice key={key} title={symptomLabels[key]} selected={key === symptom} onPress={() => setSymptom(key)} />
       )}</View>
       <SymptomChart key={`${symptom}-${period}-${demo}`} entries={entries} today={today} symptom={symptom} />
+      {trend && <>
+        <Text style={styles.label}>Évolution sur deux périodes de 28 jours</Text>
+        {trend.map(({ start, end, recorded, present, moderate }) => <View key={start} accessible style={{ gap: 5 }}>
+          <Text style={styles.label}>{start.slice(5).split('-').reverse().join('/')} – {end.slice(5).split('-').reverse().join('/')} · {present}/{recorded} j ({Math.round(100 * present / recorded)} %)</Text>
+          <View style={{ backgroundColor: theme.colors.accentSoft, borderRadius: 5 }}>
+            <View style={{ height: 9, borderRadius: 5, backgroundColor: theme.colors.accent, width: `${100 * present / recorded}%` }} />
+          </View>
+          <Text style={styles.muted}>Intensité modérée ou forte · {moderate}/{recorded} j</Text>
+        </View>)}
+        <Text style={styles.muted}>Fréquence sur les jours renseignés. Le nombre de saisies et les phases couvertes peuvent varier d’une période à l’autre.</Text>
+      </>}
       {!active.settings.predictionsPaused && <PhaseComparison entries={entries} periods={periods} symptom={symptom} />}
       <Text style={styles.label}>{symptomLabels[symptom]} et habitudes</Text>
       {!associations.length && <Text style={styles.muted}>Dans le journal, notez ce symptôme et votre sommeil, stress, énergie ou sport le même jour. Une comparaison demande au moins trois jours dans chaque groupe.</Text>}
@@ -107,6 +120,7 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
       <Text style={local.metricValue}>{spotting}<Text style={local.unit}> {spotting > 1 ? 'jours' : 'jour'}</Text></Text>
       <Text style={styles.muted}>Les petites pertes sont comptées séparément des règles.</Text>
     </Card>
+    <FertilityChart snapshot={active} />
     <Library />
     <Text style={styles.muted}>Ces informations décrivent vos saisies et ne constituent pas un diagnostic.</Text>
   </ScrollView>;

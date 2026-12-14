@@ -20,10 +20,26 @@ module.exports = config => withXcodeProject(config, async mod => {
     CFBundleVersion: mod.ios.buildNumber || '1',
     NSExtension: { NSExtensionPointIdentifier: 'com.apple.widgetkit-extension' },
   }));
-  if (Object.values(project.pbxNativeTargetSection()).some(t => t.name?.replaceAll('"', '') === name)) return mod;
+  await fs.writeFile(path.join(dir, name + '.entitlements'), plist.build({
+    'com.apple.security.application-groups': ['group.app.lunea.mobile.widget'],
+  }));
+  const existing = Object.values(project.pbxNativeTargetSection()).some(t => t.name?.replaceAll('"', '') === name);
+  if (!existing) addWidgetTarget(project, mod.ios.bundleIdentifier);
+  for (const item of Object.values(project.pbxXCBuildConfigurationSection())) {
+    if (item.buildSettings?.PRODUCT_NAME?.replaceAll('"', '') !== name) continue;
+    Object.assign(item.buildSettings, {
+      IPHONEOS_DEPLOYMENT_TARGET: '15.1', SWIFT_VERSION: '5.0',
+      TARGETED_DEVICE_FAMILY: '"1,2"', APPLICATION_EXTENSION_API_ONLY: 'YES',
+      CODE_SIGN_STYLE: 'Automatic', CODE_SIGN_ENTITLEMENTS: 'LuneaWidget/LuneaWidget.entitlements',
+    });
+  }
+  return mod;
+});
+
+function addWidgetTarget(project, bundle) {
   const objects = project.hash.project.objects;
   const previous = new Set(Object.keys(objects.PBXCopyFilesBuildPhase || {}));
-  const target = project.addTarget(name, 'app_extension', name, mod.ios.bundleIdentifier + '.widget');
+  const target = project.addTarget(name, 'app_extension', name, bundle + '.widget');
   // xcode may append the product to an unrelated existing copy phase.
   const phases = objects.PBXCopyFilesBuildPhase;
   const embed = Object.entries(phases).find(([key, phase]) => !previous.has(key) && phase.isa === 'PBXCopyFilesBuildPhase')[1];
@@ -41,13 +57,4 @@ module.exports = config => withXcodeProject(config, async mod => {
     for (const key of Object.keys(file)) if (file[key] === undefined) delete file[key];
     if (file.path.includes('.swift')) file.sourceTree = 'SOURCE_ROOT';
   }
-  for (const item of Object.values(project.pbxXCBuildConfigurationSection())) {
-    if (item.buildSettings?.PRODUCT_NAME !== '"' + name + '"') continue;
-    Object.assign(item.buildSettings, {
-      IPHONEOS_DEPLOYMENT_TARGET: '15.1', SWIFT_VERSION: '5.0',
-      TARGETED_DEVICE_FAMILY: '"1,2"', APPLICATION_EXTENSION_API_ONLY: 'YES',
-      CODE_SIGN_STYLE: 'Automatic',
-    });
-  }
-  return mod;
-});
+}

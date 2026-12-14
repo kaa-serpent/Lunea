@@ -1,13 +1,16 @@
 import type { ExpoConfig } from 'expo/config';
+const preview = process.env.LUNEA_ANDROID_PREVIEW === '1';
 const config: ExpoConfig = {
-  name: 'Lunea', slug: 'lunea', version: '0.1.0', orientation: 'portrait',
+  name: preview ? 'Lunea Test' : 'Lunea', slug: 'lunea', version: '0.1.0', orientation: 'portrait',
   icon: './assets/lunea-logo.png',
   scheme: 'lunea', userInterfaceStyle: 'automatic',
-  ios: { bundleIdentifier: 'app.lunea.mobile', supportsTablet: true, infoPlist: {
+  ios: { bundleIdentifier: 'app.lunea.mobile', supportsTablet: true,
+    entitlements: { 'com.apple.security.application-groups': ['group.app.lunea.mobile.widget'] },
+    infoPlist: {
     NSFaceIDUsageDescription: 'Déverrouiller votre journal privé.',
     ITSAppUsesNonExemptEncryption: true,
   } },
-  android: { package: 'app.lunea.mobile', allowBackup: false, permissions: [] },
+  android: { package: preview ? 'app.lunea.mobile.preview' : 'app.lunea.mobile', allowBackup: false, permissions: [] },
   updates: { enabled: false },
   plugins: [
     ['expo-sqlite', { useSQLCipher: true }],

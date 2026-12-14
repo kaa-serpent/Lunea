@@ -1,5 +1,5 @@
 ﻿import { expect, it } from 'vitest';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import xcode from 'xcode';
@@ -19,6 +19,10 @@ it('garde une seule extension et utilise la phase d’intégration dédiée', as
     const reread = xcode.project(output);
     reread.parseSync();
     expect(Object.values(reread.pbxNativeTargetSection()).filter(t => t.name?.includes('LuneaWidget'))).toHaveLength(1);
+    const entitlements = 'LuneaWidget/LuneaWidget.entitlements';
+    expect(Object.values(reread.pbxXCBuildConfigurationSection())
+      .filter(item => item.buildSettings?.CODE_SIGN_ENTITLEMENTS === entitlements)).toHaveLength(2);
+    expect(await readFile(join(platformProjectRoot, entitlements), 'utf8')).toContain('group.app.lunea.mobile.widget');
     const copies = Object.values(reread.hash.project.objects.PBXCopyFilesBuildPhase)
       .filter(phase => phase.files?.some(file => file.comment?.includes('LuneaWidget.appex')));
     expect(copies).toHaveLength(1);
@@ -27,3 +31,4 @@ it('garde une seule extension et utilise la phase d’intégration dédiée', as
     await rm(platformProjectRoot, { recursive: true, force: true });
   }
 });
+

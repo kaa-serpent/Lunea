@@ -1,5 +1,5 @@
 ﻿import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, StatusBar, useColorScheme, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, StatusBar, useColorScheme, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { JournalRepository, RepositorySnapshot } from './src/contracts';
 import { openRepository } from './src/storage';
@@ -9,6 +9,7 @@ import { BackupScreen } from './src/features/backup/BackupScreen';
 import { InsightsScreen } from './src/features/insights/InsightsScreen';
 import { ReportScreen } from './src/features/report/ReportScreen';
 import { PrivacyGate, SettingsScreen } from './src/features/privacy';
+import { clearWidget, syncWidget } from './src/features/widget';
 import { syncReminders } from './src/features/reminders';
 import { Button, Icon, themes, ThemeContext, type Theme } from './src/ui';
 
@@ -45,6 +46,17 @@ export default function App() {
   const [journalVersion, setJournalVersion] = useState(0);
   const [draftState, setDraftState] = useState({ dirty: false, busy: false });
   const [notice, setNotice] = useState('');
+  const [widgetError, setWidgetError] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    let active = true;
+    const sync = () => void syncWidget(saved).then(() => {
+      if (active) setWidgetError(false);
+    }).catch(() => { if (active) setWidgetError(true); });
+    sync();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') sync(); });
+    return () => { active = false; listener.remove(); };
+  }, [saved]);
   const load = useCallback(async () => {
     setError('');
     try {
@@ -53,6 +65,7 @@ export default function App() {
       setRepository(repo); setSnapshot(data);
       await syncReminders(data.settings, data.entries).then(ok => setNotice(ok ? '' : 'Notifications non autorisées.')).catch(() => setNotice('Rappels indisponibles. Vérifiez les réglages.'));
     } catch (e) {
+      await clearWidget().catch(() => setWidgetError(true));
       if (__DEV__) console.warn('Lunea : ouverture du journal impossible.', e);
       setError('Impossible d’ouvrir votre journal pour le moment.');
     }
@@ -89,6 +102,7 @@ export default function App() {
         : <><ActivityIndicator color={colors.accent} /><Text style={styles.text}>Ouverture de votre journal…</Text></>}
     </View> : <PrivacyGate discreet={!!snapshot.settings.discreet} enabled={snapshot.settings.lockEnabled}>
       <View style={shell.brand}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Image source={require('./assets/lunea-logo.png')} style={{ width: 36, height: 36, borderRadius: 12 }} accessible={false} /><Text style={shell.wordmark}>lunea</Text></View><Text style={styles.label}>{tabs.find(([key]) => key === tab)?.[1] ?? ''}</Text></View>
+      {widgetError && <Text accessibilityRole="alert" style={styles.error}>Widget indisponible. Retirez-le de l’écran d’accueil et vérifiez la version de l’application.</Text>}
       {!!notice && <Text accessibilityRole="alert" style={[styles.muted, { paddingHorizontal: 20 }]}>{notice}</Text>}
       <View style={{ flex: 1 }}>
         <View style={{ flex: 1, display: tab === 'journal' ? 'flex' : 'none' }}
@@ -96,7 +110,7 @@ export default function App() {
           importantForAccessibility={tab === 'journal' ? 'auto' : 'no-hide-descendants'}>
           <JournalScreen key={`${date ?? 'today'}:${journalVersion}`} snapshot={snapshot} repository={repository} onChanged={refresh} initialDate={date} onDraftStateChange={setDraftState} />
         </View>
-        {tab === 'calendar' && <CalendarScreen snapshot={snapshot} onSelect={d => replaceDraft(() => { setDate(d); setJournalVersion(version => version + 1); setTab('journal'); })} />}
+        {tab === 'calendar' && <CalendarScreen snapshot={snapshot} saveEvents={async events => { await repository.updateSettings({ events }); await refresh(); }} onSelect={d => replaceDraft(() => { setDate(d); setJournalVersion(version => version + 1); setTab('journal'); })} />}
         {tab === 'insights' && <InsightsScreen snapshot={snapshot} />}
         {tab === 'more' && <ScrollView contentContainerStyle={styles.page}>
           <Text accessibilityRole="header" style={styles.title}>Mon espace</Text>

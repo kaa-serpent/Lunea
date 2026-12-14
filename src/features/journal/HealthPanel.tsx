@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import type { CustomField, CustomValue, JournalEntry } from '../../contracts';
 import { Choice, Input, useTheme } from '../../ui';
 import { matchesMeasure, measureId, measures, profiles, toggleZone } from './health';
+import { PainMap } from './PainMap';
 
 export function HealthPanel({ values, fields, disabled, onChange }: {
   values: JournalEntry['customValues'];
@@ -40,13 +41,16 @@ export function HealthPanel({ values, fields, disabled, onChange }: {
           keyboardType={measure.kind === 'number' ? 'decimal-pad' : 'default'}
           onChangeText={text => change(id, text)} />;
       }
+      const zones = typeof value === 'string' && value ? value.split(' · ') : [];
       return <View key={key} style={{ gap: 8 }}>
         <Text style={styles.label}>{measure.label}</Text>
+        {measure.kind === 'zones' && <PainMap selected={zones} disabled={disabled}
+          toggle={zone => change(id, toggleZone(value, zone))} />}
         <View style={styles.row}>
           {measure.options.map((option, index) => {
             const choice = measure.kind === 'scale' ? index : option;
             const zoned = measure.kind === 'zones';
-            const selected = zoned ? String(value ?? '').split(' · ').includes(option) : value === choice;
+            const selected = zoned ? zones.includes(option) : value === choice;
             return <Choice key={option} title={option} selected={selected} disabled={disabled}
               onPress={() => change(id, zoned ? toggleZone(value, option) : choice)} />;
           })}

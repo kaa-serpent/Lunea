@@ -19,9 +19,20 @@ function validField(v: unknown): v is CustomField {
 function validSettings(v: unknown): v is PortableSettings {
   if (!record(v)) return false;
   if (v.theme !== undefined && !['light', 'dark', 'plum', 'system'].includes(v.theme as string)) return false;
-  if ([v.periodFree, v.discreet].some(x => x !== undefined && typeof x !== 'boolean')) return false;
+  if ([v.periodFree, v.discreet, v.widgetEnabled].some(x => x !== undefined && typeof x !== 'boolean')) return false;
+  if (v.events !== undefined && (!Array.isArray(v.events) || !v.events.every(e =>
+    record(e) && text(e.name) && !!e.name.trim() && e.name.length <= 80 &&
+    isCivilDate(e.from) && isCivilDate(e.to) && e.from <= e.to
+  ))) return false;
+  // Seven weekly triggers per slot at most, below iOS's 64 scheduled notifications.
+  if (v.routines !== undefined && (!Array.isArray(v.routines) || v.routines.length > 7 || !v.routines.every(r =>
+    record(r) && (r.kind === 'medicine' || r.kind === 'pill') && text(r.time) &&
+    /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(r.time) && Array.isArray(r.weekdays) &&
+    r.weekdays.length > 0 && new Set(r.weekdays).size === r.weekdays.length &&
+    r.weekdays.every((day: unknown) => typeof day === 'number' && Number.isInteger(day) && day >= 1 && day <= 7)
+  ))) return false;
   if (v.alerts !== undefined && (!record(v.alerts) || !Object.entries(v.alerts).every(([key, time]) =>
-    ['period', 'symptoms', 'pill', 'medicine', 'appointment'].includes(key) && text(time) &&
+    ['period', 'symptoms', 'pill', 'medicine', 'appointment', 'monthly'].includes(key) && text(time) &&
     /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time.slice(-5)) &&
     (key === 'appointment' ? time.length === 16 && time[10] === 'T' && isCivilDate(time.slice(0, 10)) : time.length === 5)
   ))) return false;

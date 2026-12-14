@@ -22,11 +22,17 @@ export interface CustomField {
   createdAt: string;
   updatedAt: string;
 }
+export interface CalendarEvent { name: string; from: CivilDate; to: CivilDate }
+export interface Routine { kind: 'medicine' | 'pill'; time: string; weekdays: number[] }
+
 export interface PortableSettings {
+  widgetEnabled?: boolean;
+  events?: CalendarEvent[];
+  routines?: Routine[];
   periodFree?: boolean;
   theme?: 'light' | 'dark' | 'plum' | 'system';
   discreet?: boolean;
-  alerts?: Partial<Record<'period' | 'symptoms' | 'pill' | 'medicine' | 'appointment', string>>;
+  alerts?: Partial<Record<'period' | 'symptoms' | 'pill' | 'medicine' | 'appointment' | 'monthly', string>>;
   locale: 'fr';
   predictionsPaused: boolean;
   reminderEnabled: boolean;

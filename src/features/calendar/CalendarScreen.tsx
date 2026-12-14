@@ -1,6 +1,6 @@
 ﻿import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { isCivilDate, localToday, type Flow, type RepositorySnapshot } from '../../contracts';
+import { isCivilDate, localToday, type CalendarEvent, type Flow, type RepositorySnapshot } from '../../contracts';
 import { calendarPhases, earlyEstimateNote } from '../insights/analysis';
 import { phaseColors, phaseNames, phaseTints } from '../insights/ringGeometry';
 import { Button, Card, Icon, Input, useTheme, type Theme } from '../../ui';
@@ -16,7 +16,7 @@ function dateLabel(date: string) {
   return `${day} ${monthNames[month - 1]} ${year}`;
 }
 
-export function CalendarScreen({ snapshot, onSelect }: { snapshot: RepositorySnapshot; onSelect: (date: string) => void }) {
+export function CalendarScreen({ snapshot, onSelect, saveEvents }: { saveEvents: (events: CalendarEvent[]) => Promise<void>; snapshot: RepositorySnapshot; onSelect: (date: string) => void }) {
   const theme = useTheme();
   const { colors, styles, phaseInks } = theme;
   const calendar = React.useMemo(() => makeStyles(theme), [theme]);
@@ -81,11 +81,12 @@ export function CalendarScreen({ snapshot, onSelect }: { snapshot: RepositorySna
           const phase = estimate(date);
           const backgroundColor = observation?.flow && observation.flow !== 'none' ? phaseColors[0] + '42'
             : phase !== undefined ? phaseTints[phase] : 'transparent';
+          const hasEvent = snapshot.settings.events?.some(item => item.from <= date && date <= item.to);
           const active = selected === date;
           const current = date === today;
-          return <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`${dateLabel(date)}${current ? ', aujourd’hui' : ''}. ${possiblePeriod(date) ? (early ? 'Début des règles très approximatif. ' : 'Règles possibles. ') : ''}${phase !== undefined ? `Estimation, ${phaseNames[phase]}. ` : ''}${observation ? `${observation.flow ? flowLabels[observation.flow] : 'Flux non renseigné'}. ${observation.spotting === true ? 'Spotting' : observation.spotting === false ? 'Pas de spotting' : 'Spotting non renseigné'}.` : 'Aucune saisie.'}`} onPress={() => setSelected(date)} style={({ pressed }) => [calendar.day, { backgroundColor }, active && calendar.selected, current && !active && calendar.today, pressed && { opacity: 0.65 }]}>
+          return <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`${dateLabel(date)}${hasEvent ? ', événement' : ''}${current ? ', aujourd’hui' : ''}. ${possiblePeriod(date) ? (early ? 'Début des règles très approximatif. ' : 'Règles possibles. ') : ''}${phase !== undefined ? `Estimation, ${phaseNames[phase]}. ` : ''}${observation ? `${observation.flow ? flowLabels[observation.flow] : 'Flux non renseigné'}. ${observation.spotting === true ? 'Spotting' : observation.spotting === false ? 'Pas de spotting' : 'Spotting non renseigné'}.` : 'Aucune saisie.'}`} onPress={() => setSelected(date)} style={({ pressed }) => [calendar.day, { backgroundColor }, active && calendar.selected, current && !active && calendar.today, pressed && { opacity: 0.65 }]}>
             <Text style={[calendar.number, active && { color: colors.accent, fontWeight: '700' }]}>{Number(date.slice(8))}</Text>
-            <View style={calendar.marks}><Text style={calendar.flow}>{observation?.flow ? flowMarks[observation.flow] : possiblePeriod(date) ? '≈' : ''}</Text>{observation?.spotting === true && <Text style={calendar.spotting}>S</Text>}{observation && !observation.flow && observation.spotting !== true && <Text style={calendar.other}>·</Text>}</View>
+            <View style={calendar.marks}>{hasEvent && <Text style={calendar.other}>◆</Text>}<Text style={calendar.flow}>{observation?.flow ? flowMarks[observation.flow] : possiblePeriod(date) ? '≈' : ''}</Text>{observation?.spotting === true && <Text style={calendar.spotting}>S</Text>}{observation && !observation.flow && observation.spotting !== true && <Text style={calendar.other}>·</Text>}</View>
           </Pressable>;
         })}</View>)}
       </View>}
@@ -104,10 +105,12 @@ export function CalendarScreen({ snapshot, onSelect }: { snapshot: RepositorySna
         <Text style={styles.muted}>{earlyEstimateNote(early.cyclesUsed)}</Text>
       </View> : days.some(possiblePeriod) && <Text style={[styles.muted, calendar.inset]}>≈ Règles possibles, marge d’incertitude comprise</Text>}
       <View style={calendar.inset}><Button title="Aujourd’hui" variant="secondary" onPress={goToday} /></View>
-      <Text style={[styles.muted, calendar.inset]}>○ Flux absent · • léger · •• moyen · ••• abondant{ '\n' }S Spotting     · Autre saisie{ '\n' }Sans marque : aucune saisie</Text>
+      <Text style={[styles.muted, calendar.inset]}>○ Flux absent · • léger · •• moyen · ••• abondant{ '\n' }S Spotting     · Autre saisie{ '\n' }◆ Événement · Sans marque : aucune saisie</Text>
     </View>
     <Card>
       <Text accessibilityRole="header" style={styles.subtitle}>{dateLabel(selected)}{selected === today ? ' · aujourd’hui' : ''}</Text>
+      {snapshot.settings.events?.filter(event => event.from <= selected && selected <= event.to).map(event =>
+        <Text key={JSON.stringify(event)} style={styles.label}>{event.name}</Text>)}
       {possiblePeriod(selected) && <Text style={styles.muted}>{early ? 'Début des règles possible à cette date. Repère très approximatif.' : 'Règles possibles à cette date, même si la phase estimée diffère.'}</Text>}
       {selectedPhase !== undefined && <View style={calendar.key}>
         <View style={[calendar.swatch, { backgroundColor: phaseColors[selectedPhase] }]} />
@@ -117,7 +120,7 @@ export function CalendarScreen({ snapshot, onSelect }: { snapshot: RepositorySna
       {entry && <><Text style={styles.text}>{entry.spotting === true ? 'Spotting consigné' : entry.spotting === false ? 'Pas de spotting' : 'Spotting non renseigné'}</Text><Text style={styles.muted}>{Object.keys(entry.symptoms).length} symptôme(s) renseigné(s) · {Object.keys(entry.customValues).length} champ(s) personnalisé(s)</Text>{entry.notes ? <Text style={styles.text}>{entry.notes}</Text> : null}</>}
       <Button title={entry ? 'Consulter ou modifier ce jour' : 'Renseigner ce jour'} onPress={() => onSelect(selected)} />
     </Card>
-    {plan && <Planner plan={plan} selected={selected} />}
+    <Planner plan={plan} selected={selected} events={snapshot.settings.events ?? []} saveEvents={saveEvents} />
     <Button title={showHistory ? 'Masquer la recherche par mois' : 'Rechercher un ancien mois'} variant="secondary" onPress={() => setShowHistory(value => !value)} />
     {showHistory && <Input label="Mois (AAAA-MM)" value={month} onChangeText={changeMonth} />}
     <Text style={styles.muted}>{hasEstimates ? 'Les couleurs indiquent des phases approximatives. Ne pas utiliser comme contraception.' : 'Un jour sans saisie ne signifie pas une absence de symptômes.'}</Text>

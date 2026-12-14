@@ -18,7 +18,12 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
     setBusy(true);
     try { await action(); } catch { Alert.alert('Une erreur est survenue', 'Veuillez réessayer.'); } finally { setBusy(false); }
   };
-  const update = async (changes: Partial<PortableSettings>) => { await repository.updateSettings(changes); await onChanged(); };
+  const widgetBlocked = !!(settings.lockEnabled || settings.periodFree || settings.discreet);
+  const update = async (changes: Partial<PortableSettings>) => {
+    if (changes.lockEnabled || changes.periodFree || changes.discreet) changes.widgetEnabled = false;
+    await repository.updateSettings(changes);
+    await onChanged();
+  };
   const setLock = (value: boolean) => { void run(async () => {
     if (value && !(await authenticate())) { Alert.alert('Verrouillage non activé', 'Validez avec la biométrie ou le code de votre téléphone. Si aucun verrouillage n’est configuré, ajoutez un code dans les réglages du téléphone puis réessayez.'); return; }
     await update({ lockEnabled: value });
@@ -56,6 +61,10 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
       <View style={styles.row}>{([['light', 'Clair'], ['plum', 'Prune'], ['dark', 'Sombre'], ['system', 'Téléphone']] as const).map(([theme, title]) =>
         <Choice key={theme} title={title} selected={(settings.theme ?? 'light') === theme} disabled={busy} onPress={() => void run(() => update({ theme }))} />
       )}</View>
+      <Text style={styles.label}>Jour du cycle sur le widget</Text>
+      <Text style={styles.muted}>{widgetBlocked ? 'Désactivé avec le verrouillage, le mode discret ou le suivi sans règles.' : 'Toute personne qui voit votre écran d’accueil pourra lire le jour du cycle. Ajoutez le widget Lunea depuis le téléphone.'}</Text>
+      <Switch accessibilityLabel="Jour du cycle sur le widget" disabled={busy || widgetBlocked}
+        value={!widgetBlocked && !!settings.widgetEnabled} onValueChange={widgetEnabled => void run(() => update({ widgetEnabled }))} />
       <Text style={styles.label}>Mode discret</Text>
       <Text style={styles.muted}>Masque le journal au démarrage et au retour dans l’application. Activez aussi le verrouillage pour exiger une authentification.</Text>
       <Switch accessibilityLabel="Mode discret" disabled={busy} value={!!settings.discreet} onValueChange={discreet => void run(() => update({ discreet }))} />
@@ -69,7 +78,7 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
     <View style={{gap:8}}><Text style={styles.label}>Minutes (0 à 59)</Text><TextInput accessibilityLabel="Minutes du rappel" keyboardType="number-pad" value={minute} onChangeText={setMinute} maxLength={2} editable={!busy} style={styles.input} /></View>
     {settings.reminderEnabled && <Button title="Enregistrer l’heure du rappel" disabled={busy} onPress={() => saveReminder(true)} />}
     </Card>
-    <AlertSettings snapshot={snapshot} busy={busy} save={(alerts, enable) => void run(() => saveAlerts({ alerts }, enable))} />
+    <AlertSettings snapshot={snapshot} busy={busy} save={(changes, enable) => void run(() => saveAlerts(changes, enable))} />
     <Card><Text style={styles.subtitle}>Effacement du journal</Text><Text style={styles.muted}>Cette action supprime les données présentes sur cet appareil.</Text><Button title="Effacer toutes les données" variant="secondary" disabled={busy} onPress={confirmErase} /></Card>
   </ScrollView>;
 }
