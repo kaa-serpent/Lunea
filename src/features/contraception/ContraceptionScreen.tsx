@@ -137,12 +137,18 @@ function Emergency() {
     <Card>
       <Text style={styles.subtitle}>Contraception orale</Text>
       <Text style={styles.text}>À prendre le plus tôt possible. Le délai maximal après le rapport est de 72 h pour le lévonorgestrel et de 120 h pour l’ulipristal. Signalez vos traitements et demandez quand reprendre votre contraception habituelle.</Text>
+      <Text style={styles.text}>Effets possibles : nausées (parfois vomissements, à signaler si cela survient dans les 3 h après la prise, car il faut alors reprendre un comprimé), maux de tête, fatigue, vertiges, douleurs au ventre, tension des seins. Les règles peuvent aussi arriver en avance ou en retard, avec des saignements irréguliers jusqu’aux suivantes. Consultez si elles ont plus d’une semaine de retard : faites alors un test de grossesse.</Text>
       <Source label="Délais · Santé publique France" url={url + 'quels-sont-les-delais'} />
     </Card>
     <Card>
       <Text style={styles.subtitle}>DIU au cuivre</Text>
       <Text style={styles.text}>Contactez sans attendre une sage-femme ou un médecin pour évaluer la possibilité d’une pose dans les 5 jours. Le DIU peut ensuite rester en place comme contraception régulière.</Text>
+      <Text style={styles.text}>La pose peut être douloureuse : crampes semblables à de fortes douleurs de règles pendant la pose, parfois un malaise, puis des crampes et des saignements dans les jours suivants. Le ressenti varie beaucoup d’une personne à l’autre, et il est plus marqué si vous n’avez jamais accouché. Vous pouvez demander à l’avance un antidouleur avant la pose. Consultez en cas de fièvre, de douleurs fortes qui persistent ou de pertes anormales.</Text>
       <Source label="Où consulter · Santé publique France" url={url + 'ou-se-la-procurer'} />
+    </Card>
+    <Card>
+      <Text style={styles.subtitle}>Dépistage des IST</Text>
+      <Text style={styles.text}>La contraception d’urgence ne protège pas des IST. Après un rapport sans préservatif ou avec un préservatif défaillant, consultez un médecin, une sage-femme ou un centre de santé sexuelle. Un traitement post-exposition au VIH est possible dans les 48 h aux urgences. Un dépistage (VIH, hépatites, chlamydia, gonocoque, syphilis) est conseillé, avec un contrôle quelques semaines plus tard. En France, le dépistage est gratuit en CeGIDD et en centre de santé sexuelle.</Text>
     </Card>
   </>;
 }
