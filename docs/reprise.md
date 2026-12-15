@@ -1,4 +1,4 @@
-﻿# Reprendre Lunea · 14 décembre 2026
+﻿# Reprendre Lunea · 15 décembre 2026
 
 ## Périmètre
 
@@ -13,6 +13,7 @@ Application mobile gratuite, locale, sans compte ni abonnement. Les modes parten
 | [Analyses et conseils](tendances.md) | Symptômes par phase, récurrences prémenstruelles, comparaisons sommeil, stress, sport et énergie, bilan du mois terminé et PDF, conseils et bibliothèque. | Résumé mensuel automatique dans Analyses et rappel facultatif le premier du mois. Les comparaisons sont descriptives. Faire relire les contenus de santé et les seuils avant diffusion. Tester le partage et l’effacement du PDF temporaire. |
 | Plus → Réglages | Thèmes clair, prune, sombre et selon le téléphone. Mode sans règles, pause, mode discret et authentification. | Le mode discret masque au retour, le verrouillage protège l’accès. Contrôler le retour depuis un sélecteur de fichiers, les grands caractères, les contrastes et la barre système. |
 | Rappels personnels | Préparation des protections, symptômes prémenstruels récurrents, contraception, traitement, bilan mensuel et rendez-vous ponctuel. Texte générique. | Sept horaires personnalisés partagés entre contraception et traitement, avec jours de la semaine au choix. Les anciens rappels quotidiens peuvent être retirés séparément. La livraison dépend du système. Tester refus de permission, fuseaux horaires, reprise après redémarrage, pause, suppression et effacement complet. |
+| [Import depuis une autre application](../src/backup/README.md) | Plus → Sauvegarde. CSV de Drip ou colonnes courantes, `Daily Entries.csv` de Natural Cycles, `measurement.json` de Clue, JSON de Flo (jours de règles seulement). Même aperçu et même fusion que la restauration `.lunea`. | **Aucun format n’a été vérifié sur un export réel.** Voir la section « Imports ». Tester sur un téléphone avec des fichiers fictifs. |
 | [Widgets Android et iOS](widget-android.md) | Raccourci privé par défaut, jour du cycle et progression sur consentement local. | Retour à l’affichage privé à minuit, sous réserve des délais système. Rouvrir Lunea pour actualiser. Tester sur les deux plateformes. |
 
 ## Architecture et points de vigilance
@@ -21,6 +22,26 @@ Application mobile gratuite, locale, sans compte ni abonnement. Les modes parten
 - `src/contracts/index.ts` conserve le schéma 1 avec des options facultatives. `src/storage/validation.ts` valide les données au chargement et à l’import. Les champs santé et la journée sont enregistrés dans la même transaction. Une absence de saisie reste distincte d’un zéro.
 - `src/features/reminders/plan.ts` calcule les prochaines échéances. `index.ts` synchronise les notifications locales en série au chargement et après modification. La restauration garde les activations locales. Le prochain rappel prémenstruel exige une estimation et des récurrences documentées. Ne pas s’appuyer sur ces notifications comme seul moyen de suivre un traitement.
 - `plugins/with-ios-widget.cjs` ajoute la cible `LuneaWidget` à Xcode. SwiftUI et WidgetKit sont dans `plugins/widget-ios`. Aucun accès du widget à la base. Vérifier la signature de `app.lunea.mobile.widget`, l’intégration dans l’app et les numéros de build en archive Release. Sous Windows, seul le projet généré a été testé, sans compilation Swift.
+
+## Imports depuis d’autres applications
+
+Le code est dans `src/backup` (`csvImport.ts`, `clueImport.ts`, `floImport.ts`). `pickCsv` dans `index.ts` choisit le lecteur d’après le contenu : JSON avec `operationalData` pour Flo, autre JSON pour Clue, sinon CSV. Chaque lecteur est un module pur, renvoie un instantané portable et un rapport affiché dans l’aperçu, puis passe par `previewImport` et `applyImport`. Les valeurs locales sont conservées en cas de conflit et les réglages ne sont jamais modifiés. Le détail de chaque format est dans `src/backup/README.md`.
+
+| Source | Fichier à choisir | Importé | Fiabilité du format |
+| --- | --- | --- | --- |
+| Drip | Export CSV | Flux, spotting, température, glaire, douleurs, humeur, notes | Colonnes relevées dans le code source de Drip, aucun fichier réel vu |
+| Colonnes courantes | CSV français ou anglais | Date, flux, douleur, fatigue, notes, température | Alias de colonnes choisis, pas un format d’application |
+| Natural Cycles | `Daily Entries.csv` de l’archive CSV | Température (°F convertis), règles, spotting, crampes, dos, maux de tête, nausées | D’après un script R tiers, noms non confirmés, page d’aide illisible (403) |
+| Clue | `measurement.json`, à décompresser d’abord (archive protégée par mot de passe) | Flux, spotting, température, glaire, douleurs, fatigue, humeur et étiquettes en notes | D’après un convertisseur tiers, format des dates inconnu |
+| Flo | JSON obtenu par demande au support | Jours de règles, flux « moyen » | Seul `operationalData.cycles` avec `period_start_date` et `period_end_date` est attesté |
+
+Points de vigilance :
+
+- Les intensités inconnues sont fixées arbitrairement (douleur et fatigue « léger », flux « moyen » pour Flo et pour les règles sans quantité chez Natural Cycles). L’aperçu le signale. Ne pas présenter ces valeurs comme des mesures.
+- Les dates `JJ/MM/AAAA` sont lues jour/mois, sauf si un jour dépasse 12 en deuxième position. Les dates futures sont ignorées.
+- Non importés : contraception, vie sexuelle, cycles exclus, et les colonnes ou clés non vérifiées (glaire et LH de Natural Cycles, symptômes de Flo).
+- Prochaine étape : obtenir des exports fictifs ou anonymisés de chaque application, ou seulement leurs noms de colonnes ou de clés, sans valeur, pour confirmer les formats. Ne jamais déposer d’export personnel dans le dépôt.
+- Sur téléphone, tester le sélecteur de fichiers pour les types CSV et JSON, la suppression du fichier copié dans le cache, un fichier de plus de 5 Mio et l’aperçu avant application.
 
 ## Petits mots doux
 
@@ -32,7 +53,7 @@ Sur téléphone, vérifier le refus de permission, la bannière fermable de dix 
 
 ## Validation et prochaine session
 
-1. Depuis un clone propre avec Node 24, exécuter `npm ci`, `npm run test:core` et `npm run check`. Le 14 décembre, TypeScript, 114 tests Vitest et les 10 contrôles du cœur passent.
+1. Depuis un clone propre avec Node 24, exécuter `npm ci`, `npm run test:core` et `npm run check`. Le 15 décembre, TypeScript, 132 tests Vitest et les 10 contrôles du cœur passent.
 2. Exécuter `npx expo export --platform all` pour contrôler les bundles. Un export Metro ne produit ni APK ni IPA.
 3. Dans une copie de travail de test, lancer `npm run prebuild` puis `npm run android`, ou `npm run ios` sous macOS. Les dossiers natifs sont générés. Éviter de régénérer par-dessus des adaptations locales non sauvegardées. Expo Go ne fournit pas SQLCipher et libsodium.
 4. Sur une installation de test, utiliser exclusivement des données fictives. Vérifier les cas des tableaux et les scénarios détaillés dans chaque fiche. Conserver la protection des captures. Consulter VALIDATION.md pour les essais réalisés avec des données fictives.
