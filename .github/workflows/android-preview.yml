@@ -14,12 +14,12 @@ jobs:
       LUNEA_ANDROID_PREVIEW: '1'
       CI: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -66,7 +66,7 @@ jobs:
           "$tools/aapt" dump badging Lunea-Test-arm64.apk | grep -F "package: name='app.lunea.mobile.preview'"
           unzip -l Lunea-Test-arm64.apk | grep -F 'assets/index.android.bundle'
           sha256sum Lunea-Test-arm64.apk > Lunea-Test-arm64.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Lunea-Test-arm64
           retention-days: 7
