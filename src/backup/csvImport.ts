@@ -7,7 +7,7 @@ export const MAX_CSV_LENGTH = 5 * 1024 * 1024;
 export const MAX_CSV_ROWS = 20000;
 
 export interface CsvImportReport {
-  format: 'drip' | 'generic' | 'clue';
+  format: 'drip' | 'generic' | 'clue' | 'naturalcycles';
   rows: number;
   imported: number;
   skipped: { empty: number; invalidDate: number; future: number; duplicate: number };
@@ -124,23 +124,28 @@ export function importCsv(text: string, options: CsvImportOptions = {}): { snaps
   if (table.length < 2) throw new CsvImportError('Fichier CSV vide ou sans en-tête.');
   const header = table[0].map(h => h.trim());
   const drip = header.includes('date') && header.some(h => h === 'bleeding.value' || h === 'temperature.value' || h === 'note.value');
+  const nc = !drip && header.includes('Date') && header.includes('Menstruation') && header.includes('Menstruation Quantity');
+  const ncColumns = ['Date', 'Temperature', 'Menstruation', 'Menstruation Quantity', 'Data Flag'];
   const index = new Map<string, number>();
   const ignored: string[] = [];
-  if (drip) header.forEach((h, i) => { if (dripColumns[h]) index.set(h, i); else if (h !== 'date' && h !== 'isCycleStart') ignored.push(h); });
+  if (nc) header.forEach((h, i) => { if (ncColumns.includes(h)) index.set(h, i); else if (h) ignored.push(h); });
+  else if (drip) header.forEach((h, i) => { if (dripColumns[h]) index.set(h, i); else if (h !== 'date' && h !== 'isCycleStart') ignored.push(h); });
   else {
     header.forEach((h, i) => {
       const key = Object.keys(aliases).find(k => aliases[k].includes(fold(h)));
       if (key && !index.has(key)) index.set(key, i); else if (h) ignored.push(h);
     });
   }
-  const dateColumn = drip ? header.indexOf('date') : (index.get('date') ?? -1);
+  const dateColumn = nc ? header.indexOf('Date') : drip ? header.indexOf('date') : (index.get('date') ?? -1);
   if (dateColumn < 0) throw new CsvImportError('Colonne de date introuvable. Le fichier doit contenir une colonne « date ».');
-  if (!drip && [...index.keys()].every(k => k === 'date')) throw new CsvImportError('Aucune colonne reconnue : flux, douleur, fatigue, notes, température…');
+  if (!drip && !nc && [...index.keys()].every(k => k === 'date')) throw new CsvImportError('Aucune colonne reconnue : flux, douleur, fatigue, notes, température…');
 
+  let assumedMedium = 0;
   const body = table.slice(1);
   const { order, ambiguous } = detectOrder(body.map(r => r[dateColumn] ?? ''));
-  const report: CsvImportReport = { format: drip ? 'drip' : 'generic', rows: body.length, imported: 0, skipped: { empty: 0, invalidDate: 0, future: 0, duplicate: 0 }, ignoredColumns: ignored, warnings: [] };
+  const report: CsvImportReport = { format: nc ? 'naturalcycles' : drip ? 'drip' : 'generic', rows: body.length, imported: 0, skipped: { empty: 0, invalidDate: 0, future: 0, duplicate: 0 }, ignoredColumns: ignored, warnings: [] };
   if (ambiguous) report.warnings.push('Les dates sont lues au format jour/mois/année. Vérifiez l’aperçu.');
+  if (nc) report.warnings.push('Format Natural Cycles lu d’après le fichier « Daily Entries.csv » tel que décrit par un convertisseur tiers, sans garantie : seuls la température, les règles, le spotting, les crampes, le mal de dos, les maux de tête et les nausées sont importés. Les durées de cycle et les débuts de cycle ne figurent pas dans l’export, Lunea les déduit du flux. Natural Cycles n’enregistre pas d’intensité de douleur : importée comme « léger ».');
   if (drip) report.warnings.push('Drip n’enregistre pas l’intensité des douleurs : les douleurs et maux de tête importés sont notés « léger ». Les notes de Drip sont en minuscules.');
 
   const entries: JournalEntry[] = [], fields = new Map<string, CustomField>(), seen = new Set<string>();
@@ -157,7 +162,21 @@ export function importCsv(text: string, options: CsvImportOptions = {}): { snaps
     const extras: string[] = [];
     let flow: Flow | undefined, spotting: boolean | undefined, notes = '';
 
-    if (drip) {
+    if (nc) {
+      const menstruation = cell(row, 'Menstruation'), quantity = fold(cell(row, 'Menstruation Quantity')), flag = cell(row, 'Data Flag').toUpperCase();
+      if (fold(menstruation) === 'spotting') spotting = true;
+      else if (quantity === 'heavy' || quantity === 'medium' || quantity === 'light') flow = quantity;
+      else if (menstruation) { flow = 'medium'; assumedMedium++; }
+      const raw = toNumber(cell(row, 'Temperature'));
+      if (raw !== null && !flag.includes('DEVIATION')) {
+        // Au-dessus de 40, la valeur est supposée en °F (règle du convertisseur de référence).
+        const temp = raw > 40 ? Math.round(((raw - 32) * 5 / 9) * 100) / 100 : raw;
+        if (temp >= 30 && temp <= 45) { customValues['lunea.temperature'] = temp; fields.set('lunea.temperature', temperatureField(stamp)); } else unreadable++;
+      }
+      if (flag.includes('PAIN_CRAMPS') || flag.includes('PAIN_BACKACHE')) symptoms.pain = 1;
+      if (flag.includes('PAIN_HEADACHE')) symptoms.headache = 1;
+      if (flag.includes('PAIN_NAUSEOUS')) extras.push('Douleurs : nausées');
+    } else if (drip) {
       const bleeding = toNumber(cell(row, 'bleeding.value'));
       if (bleeding !== null && !truthy(cell(row, 'bleeding.exclude'))) {
         if (bleeding === 0) spotting = true; else if (bleeding >= 1 && bleeding <= 3) flow = (['light', 'medium', 'heavy'] as const)[bleeding - 1]; else unreadable++;
@@ -199,6 +218,7 @@ export function importCsv(text: string, options: CsvImportOptions = {}): { snaps
     seen.add(date);
     entries.push({ id: makeId(), date, ...(flow ? { flow } : {}), ...(spotting !== undefined ? { spotting } : {}), symptoms, notes: notes.slice(0, 2000), customValues, createdAt: stamp, updatedAt: stamp });
   }
+  if (assumedMedium) report.warnings.push(`${assumedMedium} jour${assumedMedium > 1 ? 's' : ''} de règles sans quantité importé${assumedMedium > 1 ? 's' : ''} avec un flux moyen.`);
   if (unreadable) report.warnings.push(`${unreadable} valeur${unreadable > 1 ? 's' : ''} non reconnue${unreadable > 1 ? 's' : ''} ignorée${unreadable > 1 ? 's' : ''}.`);
   if (!entries.length) throw new CsvImportError('Aucune journée importable dans ce fichier.');
   entries.sort((a, b) => a.date.localeCompare(b.date));

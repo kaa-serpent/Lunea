@@ -75,3 +75,22 @@ describe('fusion avec le journal existant', () => {
     expect(merged.settings).toEqual(local.settings);
   });
 });
+
+describe('import Natural Cycles', () => {
+  const csv = ['Date,Temperature,Menstruation,Menstruation Quantity,Data Flag,Autre',
+    '2026-03-01,36.5,MENSTRUATION,HEAVY,"PAIN_CRAMPS, PAIN_NAUSEOUS",x',
+    '2026-03-02,97.7,SPOTTING,,,',
+    '2026-03-03,36.9,MENSTRUATION,,DEVIATION,',
+    '2026-03-04,36.4,,,PAIN_HEADACHE,'].join('\n');
+  it('convertit températures (°F), règles, spotting, déviations et flags', () => {
+    const { snapshot, report } = importCsv(csv, opts);
+    expect(report.format).toBe('naturalcycles');
+    expect(report.ignoredColumns).toEqual(['Autre']);
+    const [a, b, c, d] = snapshot.entries;
+    expect(a).toMatchObject({ flow: 'heavy', symptoms: { pain: 1 }, customValues: { 'lunea.temperature': 36.5 }, notes: 'Douleurs : nausées' });
+    expect(b).toMatchObject({ spotting: true, customValues: { 'lunea.temperature': 36.5 } });
+    expect(c).toMatchObject({ flow: 'medium', customValues: {} });
+    expect(d).toMatchObject({ symptoms: { headache: 1 } });
+    expect(report.warnings.join(' ')).toContain('flux moyen');
+  });
+});
