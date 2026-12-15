@@ -7,7 +7,7 @@ export const MAX_CSV_LENGTH = 5 * 1024 * 1024;
 export const MAX_CSV_ROWS = 20000;
 
 export interface CsvImportReport {
-  format: 'drip' | 'generic';
+  format: 'drip' | 'generic' | 'clue';
   rows: number;
   imported: number;
   skipped: { empty: number; invalidDate: number; future: number; duplicate: number };
@@ -43,7 +43,7 @@ export function parseCsv(input: string): string[][] {
 }
 
 type Order = 'dmy' | 'mdy';
-function parseDate(raw: string, order: Order): string | null {
+export function parseDate(raw: string, order: Order): string | null {
   const v = raw.trim().replace(/T.*$/, '').replace(/\s.*$/, '');
   let y: string, m: string, d: string, match: RegExpMatchArray | null;
   if ((match = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/))) [, y, m, d] = match;
@@ -107,8 +107,8 @@ for (const c of ['temperature.value','temperature.exclude','temperature.time','t
 const dripMoods: Record<string, string> = { happy: 'joyeuse', sad: 'triste', stressed: 'stressée', balanced: 'équilibrée', fine: 'ça va', anxious: 'anxieuse', energetic: 'pleine d’énergie', angry: 'en colère', other: 'autre humeur' };
 const dripPains: Record<string, string> = { cramps: 'crampes', ovulationPain: 'douleur d’ovulation', headache: 'maux de tête', backache: 'mal de dos', nausea: 'nausées', tenderBreasts: 'seins sensibles', migraine: 'migraine', other: 'autre douleur' };
 
-const temperatureField = (now: string): CustomField => ({ id: 'lunea.temperature', label: 'Température basale (°C)', type: 'number', archived: false, createdAt: now, updatedAt: now });
-const mucusField = (now: string): CustomField => ({ id: 'lunea.mucus', label: 'Glaire cervicale', type: 'text', archived: false, createdAt: now, updatedAt: now });
+export const temperatureField = (now: string): CustomField => ({ id: 'lunea.temperature', label: 'Température basale (°C)', type: 'number', archived: false, createdAt: now, updatedAt: now });
+export const mucusField = (now: string): CustomField => ({ id: 'lunea.mucus', label: 'Glaire cervicale', type: 'text', archived: false, createdAt: now, updatedAt: now });
 
 export interface CsvImportOptions { now?: Date; makeId?: () => string }
 

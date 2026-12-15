@@ -6,6 +6,7 @@ import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 import type { DataSnapshot } from '../contracts';
 import { createBackupCodec, MAX_BACKUP_TEXT_LENGTH, BackupError, type Sodium } from './codec';
+import { importClue } from './clueImport';
 import { importCsv, MAX_CSV_LENGTH, CsvImportError, type CsvImportReport } from './csvImport';
 
 const codec = createBackupCodec(sodium as unknown as Sodium);
@@ -44,14 +45,15 @@ export async function pickBackup(passphrase: string): Promise<DataSnapshot | nul
   } finally { await FileSystem.deleteAsync(asset.uri, { idempotent: true }); }
 }
 
-/** Lit un export CSV d'une autre application. Le fichier copié dans le cache est toujours supprimé. */
+/** Lit un export CSV (Drip, colonnes courantes) ou JSON (Clue, measurement.json) d'une autre application. Le fichier copié dans le cache est toujours supprimé. */
 export async function pickCsv(): Promise<{ snapshot: DataSnapshot; report: CsvImportReport } | null> {
-  const result = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'text/plain', 'application/csv', 'application/vnd.ms-excel'], copyToCacheDirectory: true, multiple: false });
+  const result = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'text/plain', 'application/csv', 'application/vnd.ms-excel', 'application/json'], copyToCacheDirectory: true, multiple: false });
   if (result.canceled) return null;
   const asset = result.assets[0];
   try {
     const info = await FileSystem.getInfoAsync(asset.uri);
     if (!info.exists || typeof info.size !== 'number' || info.size > MAX_CSV_LENGTH) throw new CsvImportError('Fichier CSV inaccessible ou trop volumineux.');
-    return importCsv(await FileSystem.readAsStringAsync(asset.uri), { makeId: () => Crypto.randomUUID() });
+    const text = await FileSystem.readAsStringAsync(asset.uri), options = { makeId: () => Crypto.randomUUID() };
+    return /^\s*[\[{]/.test(text.replace(/^\uFEFF/, '')) ? importClue(text, options) : importCsv(text, options);
   } finally { await FileSystem.deleteAsync(asset.uri, { idempotent: true }); }
 }
