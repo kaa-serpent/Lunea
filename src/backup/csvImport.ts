@@ -7,7 +7,7 @@ export const MAX_CSV_LENGTH = 5 * 1024 * 1024;
 export const MAX_CSV_ROWS = 20000;
 
 export interface CsvImportReport {
-  format: 'drip' | 'generic' | 'clue' | 'naturalcycles';
+  format: 'drip' | 'generic' | 'clue' | 'naturalcycles' | 'flo';
   rows: number;
   imported: number;
   skipped: { empty: number; invalidDate: number; future: number; duplicate: number };
