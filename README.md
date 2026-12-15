@@ -86,9 +86,9 @@ Le journal est chiffré sur l’appareil avec **SQLCipher**. Les analyses sont c
 
 ### Essayer Lunea sur Android
 
-[Télécharger Lunea Test pour Android ARM64](https://github.com/kaa-serpent/Lunea/actions/runs/49258238487/artifacts/16737487453) · Connexion GitHub requise · Disponible jusqu’au 21 décembre 2026.
+[Télécharger Lunea Test pour Android ARM64](https://github.com/kaa-serpent/Lunea/actions/runs/49529940307/artifacts/16874430728) · Connexion GitHub requise · Disponible jusqu’au 22 décembre 2026.
 
-Décompressez le ZIP puis ouvrez `Lunea-Test-arm64.apk`. Cette compilation précède l’ajout des « Petits mots doux » et s’installe à côté de Lunea. Utilisez des données fictives. Chaque compilation utilise une nouvelle clé de test, ce qui empêche la mise à jour directe entre deux essais.
+Décompressez le ZIP puis ouvrez `Lunea-Test-arm64.apk`. Cette compilation inclut les « Petits mots doux », le comparateur de contraception et l’import CSV et Clue (commit `ff33628`). Elle s’installe à côté de Lunea. Utilisez des données fictives. Chaque compilation utilise une nouvelle clé de test, ce qui empêche la mise à jour directe entre deux essais.
 
 **Version en développement.** Les captures proviennent du client de développement Android. Le démarrage de l’APK sur téléphone et le fonctionnement sur iPhone restent à valider. Voir le [guide de reprise](docs/reprise.md) et les [résultats des essais](VALIDATION.md).
 
