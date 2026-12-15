@@ -11,6 +11,11 @@ describe('validation et fusion des sauvegardes', () => {
     expect(() => validateSnapshot({ ...snapshot(), entries: [{ ...entry, date: '2026-02-30' }] })).toThrow();
     expect(() => validateSnapshot({ ...snapshot(), entries: [entry, { ...entry, id: 'b' }] })).toThrow();
   });
+  it('garde les réglages locaux quand l’import n’apporte que les réglages par défaut', () => {
+    const empty = { ...local(), entries: [], settings: { ...DEFAULT_SETTINGS, discreet: true, periodFree: true, theme: 'dark' as const } };
+    const { merged } = mergeImport(empty, snapshot());
+    expect(merged.settings).toMatchObject({ discreet: true, periodFree: true, theme: 'dark' });
+  });
   it('reconnaît les doublons malgré l’ordre des propriétés', () => {
     const result = mergeImport(local(), snapshot());
     expect(result.preview.duplicates).toBe(1);

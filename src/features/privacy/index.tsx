@@ -9,7 +9,8 @@ export function PrivacyGate({ enabled, discreet, children }: { discreet: boolean
   const { colors } = useTheme();
   const [active, setActive] = useState(AppState.currentState === 'active');
   const [hidden, setHidden] = useState(discreet);
-  useEffect(() => setHidden(discreet), [discreet]);
+  // Turning discreet mode on must not cover the screen at once; it applies at the next background event.
+  useEffect(() => { if (!discreet) setHidden(false); }, [discreet]);
   const [locked, setLocked] = useState(enabled);
   const authenticating = useRef(false);
   const state = useRef<AppStateStatus>(AppState.currentState);
@@ -25,8 +26,8 @@ export function PrivacyGate({ enabled, discreet, children }: { discreet: boolean
     return () => { void ScreenCapture.allowScreenCaptureAsync().catch(() => {}); };
   }, []);
   useEffect(() => {
+    // Enabling the lock from Settings follows an authentication: lock only at the next background event.
     if (!enabled) setLocked(false);
-    else setLocked(true);
   }, [enabled]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', next => {

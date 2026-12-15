@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from '../contracts';
 import type { CustomField, DataSnapshot, ImportPreview, JournalEntry, RepositorySnapshot } from '../contracts';
 import { validateSnapshot } from './validation';
 
@@ -39,10 +40,13 @@ export function mergeImport(local: RepositorySnapshot, input: DataSnapshot): { p
   for (const event of incoming.settings.events ?? []) {
     if (!events.some(item => item.name === event.name && item.from === event.from && item.to === event.to)) events.push(event);
   }
-  const settings = local.entries.length === 0 ? { ...incoming.settings, lockEnabled: local.settings.lockEnabled,
+  // Only a backup that carries its own preferences may replace them; CSV/Clue/Flo imports use the defaults and must keep local ones.
+  const incomingHasPreferences = canonical({ ...incoming.settings, events: undefined }) !== canonical({ ...DEFAULT_SETTINGS, events: undefined });
+  const settings = local.entries.length === 0 && incomingHasPreferences ? { ...incoming.settings, lockEnabled: local.settings.lockEnabled,
     encouragementsEnabled: local.settings.encouragementsEnabled,
     widgetEnabled: local.settings.widgetEnabled, routines: local.settings.routines,
-    alerts: local.settings.alerts, reminderEnabled: local.settings.reminderEnabled } : { ...local.settings };
+    alerts: local.settings.alerts, reminderEnabled: local.settings.reminderEnabled,
+    discreet: local.settings.discreet, periodFree: local.settings.periodFree } : { ...local.settings };
   if (events.length) settings.events = events;
   return { preview, merged: { schemaVersion: 1, entries, customFields: fields, settings } };
 }

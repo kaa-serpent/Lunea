@@ -15,7 +15,7 @@ function toDate(v: unknown): string | null {
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
     const ms = v > 1e11 ? v : v * 1000; // millisecondes ou secondes
     const d = new Date(ms);
-    return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+    return Number.isNaN(d.getTime()) ? null : localToday(d);
   }
   return null;
 }

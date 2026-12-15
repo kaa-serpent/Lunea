@@ -23,6 +23,13 @@ function SectionToggle({ title, summary, expanded, onPress }: { title: string; s
   </Pressable>;
 }
 
+function parseNumberText(text: string): number | null {
+  const trimmed = text.trim().replace(',', '.');
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : null;
+}
+
 export function JournalScreen({ snapshot, repository, onChanged, initialDate, onDraftStateChange }: { snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void>; initialDate?: string; onDraftStateChange?: (state: { dirty: boolean; busy: boolean }) => void }) {
   const theme = useTheme();
   const { colors, styles } = theme;
@@ -44,6 +51,7 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
   const [showFields, setShowFields] = useState(false);
   const [showFieldCreator, setShowFieldCreator] = useState(false);
   const [fieldLabel, setFieldLabel] = useState('');
+  const [numberText, setNumberText] = useState<Record<string, string>>({});
   const [fieldType, setFieldType] = useState<CustomField['type']>('text');
   const existing = snapshot.entries.find(e => e.date === date);
   const activeFields = snapshot.customFields.filter(f => !f.archived && !matchesMeasure(f));
@@ -67,11 +75,23 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
     try { chooseDate(addDays(date, offset)); }
     catch { setError('Cette date est hors de la période prise en charge.'); }
   }
+  function numberShown(id: string, value: unknown): string {
+    const text = numberText[id];
+    if (text !== undefined) {
+      const parsed = parseNumberText(text);
+      if (parsed === null ? value === undefined : parsed === value) return text;
+    }
+    return String(value ?? '');
+  }
   async function save() {
     if (busy) return;
     setBusy(true); setError('');
     try {
       if (!isCivilDate(date)) throw new Error('Choisissez une date valide au format AAAA-MM-JJ.');
+      for (const field of activeFields) {
+        const text = numberText[field.id]?.trim();
+        if (field.type === 'number' && text && parseNumberText(text) === null) throw new Error(`Valeur numérique invalide pour « ${field.label} ».`);
+      }
       const now = new Date().toISOString();
       const old = snapshot.entries.find(e => e.date === date);
       const { customValues, newFields } = prepareObservations(draft.customValues ?? {}, snapshot.customFields, now);
@@ -169,7 +189,15 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
         {showFields && <>
           {activeFields.map(field => <View key={field.id} style={{ gap: 8 }}>{field.type === 'boolean' ? <>
             <Text style={styles.label}>{field.label}</Text><View style={styles.row}>{([true, false, undefined] as const).map((value, i) => <Choice key={i} title={['Oui', 'Non', 'Non renseigné'][i]} selected={draft.customValues?.[field.id] === value} disabled={busy} onPress={() => { const customValues = { ...draft.customValues }; if (value === undefined) delete customValues[field.id]; else customValues[field.id] = value; changeDraft({ ...draft, customValues }); }} />)}</View>
-          </> : <Input label={field.label} keyboardType={field.type === 'number' ? 'decimal-pad' : 'default'} value={String(draft.customValues?.[field.id] ?? '')} onChangeText={value => { const customValues = { ...draft.customValues }; if (!value) delete customValues[field.id]; else customValues[field.id] = field.type === 'number' ? Number(value.replace(',', '.')) : value; changeDraft({ ...draft, customValues }); }} />}</View>)}
+          </> : <Input label={field.label} keyboardType={field.type === 'number' ? 'decimal-pad' : 'default'} value={field.type === 'number' ? numberShown(field.id, draft.customValues?.[field.id]) : String(draft.customValues?.[field.id] ?? '')} onChangeText={value => {
+            const customValues = { ...draft.customValues };
+            if (field.type === 'number') {
+              setNumberText(texts => ({ ...texts, [field.id]: value }));
+              const parsed = parseNumberText(value);
+              if (parsed === null) delete customValues[field.id]; else customValues[field.id] = parsed;
+            } else if (!value) delete customValues[field.id]; else customValues[field.id] = value;
+            changeDraft({ ...draft, customValues });
+          }} />}</View>)}
           <Button title={showFieldCreator ? 'Fermer l’ajout de champ' : 'Ajouter un champ personnel'} variant="secondary" disabled={busy} onPress={() => setShowFieldCreator(!showFieldCreator)} />
           {showFieldCreator && <View style={{ gap: 12 }}><Input label="Nom du champ" value={fieldLabel} onChangeText={setFieldLabel} /><View style={styles.row}>{(['text', 'number', 'boolean'] as const).map((type, i) => <Choice key={type} title={['Texte', 'Nombre', 'Oui / Non'][i]} selected={fieldType === type} disabled={busy} onPress={() => setFieldType(type)} />)}</View><Button title="Créer le champ" disabled={busy || !fieldLabel.trim()} onPress={() => void addField()} /></View>}
         </>}

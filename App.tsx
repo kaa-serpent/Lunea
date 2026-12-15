@@ -76,7 +76,10 @@ export default function App() {
   useEffect(() => { void load(); }, [load]);
   const refresh = async () => {
     if (repository) {
-      const data = await repository.snapshot(); setSnapshot(data);
+      // The write already succeeded: a failed re-read must not be reported as a failed save.
+      let data: RepositorySnapshot;
+      try { data = await repository.snapshot(); } catch { setNotice('Données enregistrées, mais l’affichage n’a pas pu être actualisé. Relancez l’application.'); return; }
+      setSnapshot(data);
       await syncReminders(data.settings, data.entries).then(ok => setNotice(ok ? '' : 'Notifications non autorisées.')).catch(() => setNotice('Rappels indisponibles. Vérifiez les réglages.'));
     }
   };

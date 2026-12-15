@@ -149,7 +149,7 @@ export function importCsv(text: string, options: CsvImportOptions = {}): { snaps
   if (drip) report.warnings.push('Drip n’enregistre pas l’intensité des douleurs : les douleurs et maux de tête importés sont notés « léger ». Les notes de Drip sont en minuscules.');
 
   const entries: JournalEntry[] = [], fields = new Map<string, CustomField>(), seen = new Set<string>();
-  let unreadable = 0;
+  let unreadable = 0, assumedFlow = 0;
   const cell = (row: string[], key: string) => { const i = index.get(key); return i === undefined ? '' : (row[i] ?? '').trim(); };
 
   for (const row of body) {
@@ -200,7 +200,7 @@ export function importCsv(text: string, options: CsvImportOptions = {}): { snaps
       notes = cell(row, 'note.value');
     } else {
       const f = cell(row, 'flow');
-      if (f) { const parsed = genericFlow(f); if (parsed === 'spotting') spotting = true; else if (parsed) flow = parsed; else unreadable++; }
+      if (f) { const parsed = genericFlow(f); if (parsed === 'spotting') spotting = true; else if (parsed) flow = parsed; else if (truthy(f)) { flow = 'medium'; assumedFlow++; } else unreadable++; }
       const s = cell(row, 'spotting');
       if (s) { if (truthy(s)) spotting = true; else if (falsy(s)) spotting ??= false; else unreadable++; }
       for (const key of ['pain', 'headache', 'fatigue', 'bloating', 'mood'] as const) {
@@ -219,6 +219,7 @@ export function importCsv(text: string, options: CsvImportOptions = {}): { snaps
     entries.push({ id: makeId(), date, ...(flow ? { flow } : {}), ...(spotting !== undefined ? { spotting } : {}), symptoms, notes: notes.slice(0, 2000), customValues, createdAt: stamp, updatedAt: stamp });
   }
   if (assumedMedium) report.warnings.push(`${assumedMedium} jour${assumedMedium > 1 ? 's' : ''} de règles sans quantité importé${assumedMedium > 1 ? 's' : ''} avec un flux moyen.`);
+  if (assumedFlow) report.warnings.push(`${assumedFlow} jour${assumedFlow > 1 ? 's' : ''} de règles indiqué${assumedFlow > 1 ? 's' : ''} par oui/vrai sans intensité : flux « moyen » supposé.`);
   if (unreadable) report.warnings.push(`${unreadable} valeur${unreadable > 1 ? 's' : ''} non reconnue${unreadable > 1 ? 's' : ''} ignorée${unreadable > 1 ? 's' : ''}.`);
   if (!entries.length) throw new CsvImportError('Aucune journée importable dans ce fichier.');
   entries.sort((a, b) => a.date.localeCompare(b.date));
