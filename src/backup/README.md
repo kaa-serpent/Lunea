@@ -4,3 +4,7 @@ Le fichier est un objet JSON UTF-8 contenant `header` et `ciphertext` en Base64 
 
 Les erreurs de version inconnue et d'authentification ont des codes distincts (`version`, `authentication`). La mauvaise phrase et l'échec d'authentification utilisent le même message. Aucun texte clair n'est écrit sur disque par ce module. Le fichier temporaire iOS et la copie chiffrée du sélecteur sont supprimés après utilisation ; la destination choisie reste sous contrôle de l'utilisatrice. La suppression des copies externes et des caches éventuels des applications tierces n'est pas garantie. Un arrêt brutal peut laisser un fichier temporaire chiffré.
 
+
+## Import CSV d'une autre application
+
+`csvImport.ts` convertit un export CSV en `DataSnapshot` puis réutilise l'aperçu et la fusion de la restauration (valeurs locales conservées, réglages intacts). Deux profils : **Drip** (colonnes `bleeding.value`, `temperature.value`, etc., relevées dans le code source de Drip, non vérifiées sur un fichier réel) et **colonnes courantes** françaises ou anglaises (date, flux, douleur, fatigue, notes, température…). Dates `AAAA-MM-JJ` ou `JJ/MM/AAAA` (mois/jour si un jour dépasse 12). Drip n'enregistre pas l'intensité : douleurs et maux de tête importés valent « léger ». Clue (JSON), Flo (JSON/TXT), Natural Cycles (CSV) et Apple Santé (XML) ne sont pas pris en charge : leur structure n'a pas pu être vérifiée sans fichier réel.

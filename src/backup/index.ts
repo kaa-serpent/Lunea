@@ -2,14 +2,17 @@ import * as sodium from 'react-native-libsodium';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
+import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 import type { DataSnapshot } from '../contracts';
 import { createBackupCodec, MAX_BACKUP_TEXT_LENGTH, BackupError, type Sodium } from './codec';
+import { importCsv, MAX_CSV_LENGTH, CsvImportError, type CsvImportReport } from './csvImport';
 
 const codec = createBackupCodec(sodium as unknown as Sodium);
 export const exportSnapshot = codec.exportSnapshot;
 export const decryptBackup = codec.decryptBackup;
 export { BackupError, createBackupCodec } from './codec';
+export { CsvImportError, type CsvImportReport } from './csvImport';
 
 export async function exportToFile(snapshot: DataSnapshot, passphrase: string): Promise<void> {
   const encrypted = await exportSnapshot(snapshot, passphrase);
@@ -38,5 +41,17 @@ export async function pickBackup(passphrase: string): Promise<DataSnapshot | nul
     const info = await FileSystem.getInfoAsync(asset.uri);
     if (!info.exists || typeof info.size !== 'number' || info.size > MAX_BACKUP_TEXT_LENGTH) throw new BackupError('size', 'Sauvegarde inaccessible ou trop volumineuse.');
     return await decryptBackup(await FileSystem.readAsStringAsync(asset.uri), passphrase);
+  } finally { await FileSystem.deleteAsync(asset.uri, { idempotent: true }); }
+}
+
+/** Lit un export CSV d'une autre application. Le fichier copié dans le cache est toujours supprimé. */
+export async function pickCsv(): Promise<{ snapshot: DataSnapshot; report: CsvImportReport } | null> {
+  const result = await DocumentPicker.getDocumentAsync({ type: ['text/csv', 'text/comma-separated-values', 'text/plain', 'application/csv', 'application/vnd.ms-excel'], copyToCacheDirectory: true, multiple: false });
+  if (result.canceled) return null;
+  const asset = result.assets[0];
+  try {
+    const info = await FileSystem.getInfoAsync(asset.uri);
+    if (!info.exists || typeof info.size !== 'number' || info.size > MAX_CSV_LENGTH) throw new CsvImportError('Fichier CSV inaccessible ou trop volumineux.');
+    return importCsv(await FileSystem.readAsStringAsync(asset.uri), { makeId: () => Crypto.randomUUID() });
   } finally { await FileSystem.deleteAsync(asset.uri, { idempotent: true }); }
 }
