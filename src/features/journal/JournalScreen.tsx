@@ -18,7 +18,7 @@ function SectionToggle({ title, summary, expanded, onPress }: { title: string; s
   const { styles } = theme;
   const local = React.useMemo(() => makeStyles(theme), [theme]);
   return <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => [local.sectionToggle, pressed && { opacity: 0.65 }]}>
-    <View style={{ flex: 1, gap: 4 }}><Text style={styles.subtitle}>{title}</Text><Text style={styles.muted}>{summary}</Text></View>
+    <View style={{ flex: 1, gap: 4 }}><Text accessibilityRole="header" style={styles.subtitle}>{title}</Text><Text style={styles.muted}>{summary}</Text></View>
     <Text style={local.toggleLabel}>{expanded ? '−' : '+'}</Text>
   </Pressable>;
 }

@@ -47,7 +47,7 @@ function Entry({ name, summary, children }: { name: string; summary: string; chi
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => toggle(!open)}
       style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={styles.subtitle}>{name}</Text>
+        <Text accessibilityRole="header" style={styles.subtitle}>{name}</Text>
         <Text style={styles.muted}>{summary}</Text>
       </View>
       <Icon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.accent} />
@@ -135,19 +135,19 @@ function Emergency() {
     <Text accessibilityRole="header" style={styles.title}>Après un rapport à risque</Text>
     <Text style={styles.text}>Demandez conseil dès maintenant en pharmacie, même en cas de doute. En France, la contraception d’urgence hormonale y est gratuite et sans ordonnance.</Text>
     <Card>
-      <Text style={styles.subtitle}>Contraception orale</Text>
+      <Text accessibilityRole="header" style={styles.subtitle}>Contraception orale</Text>
       <Text style={styles.text}>À prendre le plus tôt possible. Le délai maximal après le rapport est de 72 h pour le lévonorgestrel et de 120 h pour l’ulipristal. Signalez vos traitements et demandez quand reprendre votre contraception habituelle.</Text>
       <Text style={styles.text}>Effets possibles : nausées (parfois vomissements, à signaler si cela survient dans les 3 h après la prise, car il faut alors reprendre un comprimé), maux de tête, fatigue, vertiges, douleurs au ventre, tension des seins. Les règles peuvent aussi arriver en avance ou en retard, avec des saignements irréguliers jusqu’aux suivantes. Consultez si elles ont plus d’une semaine de retard : faites alors un test de grossesse.</Text>
       <Source label="Délais · Santé publique France" url={url + 'quels-sont-les-delais'} />
     </Card>
     <Card>
-      <Text style={styles.subtitle}>DIU au cuivre</Text>
+      <Text accessibilityRole="header" style={styles.subtitle}>DIU au cuivre</Text>
       <Text style={styles.text}>Contactez sans attendre une sage-femme ou un médecin pour évaluer la possibilité d’une pose dans les 5 jours. Le DIU peut ensuite rester en place comme contraception régulière.</Text>
       <Text style={styles.text}>La pose peut être douloureuse : crampes semblables à de fortes douleurs de règles pendant la pose, parfois un malaise, puis des crampes et des saignements dans les jours suivants. Le ressenti varie beaucoup d’une personne à l’autre, et il est plus marqué si vous n’avez jamais accouché. Vous pouvez demander à l’avance un antidouleur avant la pose. Consultez en cas de fièvre, de douleurs fortes qui persistent ou de pertes anormales.</Text>
       <Source label="Où consulter · Santé publique France" url={url + 'ou-se-la-procurer'} />
     </Card>
     <Card>
-      <Text style={styles.subtitle}>Dépistage des IST</Text>
+      <Text accessibilityRole="header" style={styles.subtitle}>Dépistage des IST</Text>
       <Text style={styles.text}>La contraception d’urgence ne protège pas des IST. Après un rapport sans préservatif ou avec un préservatif défaillant, consultez un médecin, une sage-femme ou un centre de santé sexuelle. Un traitement post-exposition au VIH est possible dans les 48 h aux urgences. Un dépistage (VIH, hépatites, chlamydia, gonocoque, syphilis) est conseillé, avec un contrôle quelques semaines plus tard. En France, le dépistage est gratuit en CeGIDD et en centre de santé sexuelle.</Text>
     </Card>
   </>;

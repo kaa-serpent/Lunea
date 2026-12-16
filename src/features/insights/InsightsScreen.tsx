@@ -59,7 +59,7 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
       {patterns[0].estimated && <Text style={styles.muted}>Prochaine période à observer vers le {new Date(patterns[0].estimated + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long' })}. La date et les symptômes peuvent varier.</Text>}
     </Card>}
     <View style={{ gap: 10 }}>
-      <Text style={styles.subtitle}>Tendances</Text>
+      <Text accessibilityRole="header" style={styles.subtitle}>Tendances</Text>
       <View style={styles.row}>{([90, 180, 0] as const).map(value =>
         <Choice key={value} title={value ? `${value} jours` : 'Tout'} selected={period === value} onPress={() => setPeriod(value)} />
       )}</View>
@@ -110,7 +110,7 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
     {zones.length > 0 && <Card>
       <Text accessibilityRole="header" style={styles.subtitle}>Zones douloureuses</Text>
       <Text style={styles.muted}>Jours signalés par zone. Une même journée peut figurer dans plusieurs zones.</Text>
-      {zones.map(({ zone, count }) => <View key={zone} style={{ gap: 5 }}>
+      {zones.map(({ zone, count }) => <View key={zone} accessible accessibilityLabel={`${zone}, ${count} ${count > 1 ? 'jours' : 'jour'}`} style={{ gap: 5 }}>
         <Text style={styles.label}>{zone} · {count} j</Text>
         <View style={{ height: 9, borderRadius: 5, backgroundColor: theme.colors.accent, width: `${100 * count / zones[0].count}%` }} />
       </View>)}

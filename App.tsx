@@ -103,7 +103,7 @@ export default function App() {
   const openTool = (next: Tab) => replaceDraft(() => { setJournalVersion(version => version + 1); setTab(next); });
   return <ThemeContext.Provider value={theme}><StatusBar barStyle={theme === themes.dark ? "light-content" : "dark-content"} /><SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
     {!snapshot || !repository ? <View style={[styles.page, { flex: 1, justifyContent: 'center' }]}>
-      <Text style={styles.title}>Lunea</Text>
+      <Text accessibilityRole="header" style={styles.title}>Lunea</Text>
       {error ? <><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Text style={styles.text}>Vos données sont conservées. Vous pouvez réessayer sans les effacer.</Text><Button title="Réessayer" onPress={() => void load()} /></>
         : <><ActivityIndicator color={colors.accent} /><Text style={styles.text}>Ouverture de votre journal…</Text></>}
     </View> : <PrivacyGate discreet={!!snapshot.settings.discreet} enabled={snapshot.settings.lockEnabled}>
@@ -137,10 +137,10 @@ export default function App() {
       </View>
       <View accessibilityRole="tablist" style={shell.navigation}>{tabs.map(([key, label, icon]) => {
         const selected = key === 'more' ? moreSelected : tab === key;
-        return <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => setTab(key)}
+        return <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => setTab(key)}
           style={({ pressed }) => [shell.tab, selected && { backgroundColor: colors.accentSoft }, pressed && { opacity: 0.7 }]}>
           <Icon name={icon} size={23} color={selected ? colors.accent : colors.muted} />
-          <Text style={[shell.tabLabel, selected && { color: colors.accent, fontWeight: '700' }]}>{key === 'contraception' ? 'Contra­ception' : label}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[shell.tabLabel, selected && { color: colors.accent, fontWeight: '700' }]}>{key === 'contraception' ? 'Contra­ception' : label}</Text>
         </Pressable>;
       })}</View>
     </PrivacyGate>}
