@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { addDays, localToday, type RepositorySnapshot, type Symptom } from '../../contracts';
 import { Card, Choice, symptomLabels, useTheme, type Theme } from '../../ui';
 import { analyzeCycles, completedPeriods } from './analysis';
+import { detectAnomalies } from './anomalies';
 import { CycleRing } from './CycleRing';
 import { CycleBars, PhaseComparison, SymptomChart } from './Charts';
 import { demoSnapshot } from './demo';
@@ -35,6 +36,9 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
   const trend = React.useMemo(() => symptomTrend(entries, symptom, today), [entries, symptom, today]);
   const patterns = React.useMemo(() => active.settings.periodFree ? [] : premenstrualPatterns(currentEntries, currentAnalysis, today),
     [active.settings.periodFree, currentEntries, currentAnalysis, today]);
+  const anomalies = React.useMemo(() => detectAnomalies(currentEntries, currentAnalysis, today,
+    { periodFree: active.settings.periodFree, paused: active.settings.predictionsPaused }),
+    [currentEntries, currentAnalysis, today, active.settings.periodFree, active.settings.predictionsPaused]);
   const associations = React.useMemo(() => dailyAssociations(entries, symptom)
     .filter(group => active.customFields.some(field => field.id === group.field && matchesMeasure(field))),
     [entries, symptom, active.customFields]);
@@ -52,6 +56,14 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
     {__DEV__ && <View style={{ gap: 8 }}><Choice title={demo ? 'Quitter la démonstration' : 'Voir des données fictives'} selected={demo} onPress={() => setDemo(!demo)} />{demo && <Text style={styles.muted}>Démonstration : données fictives en mémoire, jamais enregistrées.</Text>}</View>}
 
     <MonthlyReview entries={currentEntries} today={today} periodFree={active.settings.periodFree} demo={demo} />
+    {anomalies.length > 0 && <Card>
+      <Text accessibilityRole="header" style={styles.subtitle}>À en parler à un professionnel ?</Text>
+      <Text style={styles.muted}>Ces observations décrivent vos données récentes. Elles ne constituent pas un diagnostic et ne signifient pas forcément qu’il y a un problème. Un professionnel de santé peut les interpréter avec vous.</Text>
+      {anomalies.map(item => <View key={item.id} accessible style={{ gap: 4 }}>
+        <Text style={styles.label}>{item.title}</Text><Text style={styles.text}>{item.detail}</Text>
+      </View>)}
+      <Text style={styles.muted}>En cas de douleur intense, de saignement très abondant (une protection saturée en moins d’une heure) ou de malaise, consultez sans attendre.</Text>
+    </Card>}
     {patterns.length > 0 && <Card>
       <Text accessibilityRole="header" style={styles.subtitle}>Avant vos règles</Text>
       <Text style={styles.muted}>Symptômes notés au moins une fois dans les trois jours précédant les règles. Seules les séries de trois jours renseignés sur les six derniers cycles sont comptées.</Text>
