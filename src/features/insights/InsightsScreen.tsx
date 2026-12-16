@@ -6,6 +6,7 @@ import { analyzeCycles, completedPeriods } from './analysis';
 import { detectAnomalies } from './anomalies';
 import { CycleRing } from './CycleRing';
 import { CycleBars, PhaseComparison, SymptomChart } from './Charts';
+import { CycleDayGrid, MoodEnergyByPhase } from './PhaseInsights';
 import { demoSnapshot } from './demo';
 import { dailyAssociations, premenstrualPatterns, symptomTrend } from './personal';
 import { FertilityChart } from '../journal/FertilityChart';
@@ -111,6 +112,7 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
         <Text style={styles.muted}>Fréquence sur les jours renseignés. Le nombre de saisies et les phases couvertes peuvent varier d’une période à l’autre.</Text>
       </>}
       {!active.settings.predictionsPaused && <PhaseComparison entries={entries} periods={periods} symptom={symptom} />}
+      {!active.settings.predictionsPaused && !active.settings.periodFree && <CycleDayGrid entries={currentEntries} periods={periods} symptom={symptom} />}
       <Text style={styles.label}>{symptomLabels[symptom]} et habitudes</Text>
       {!associations.length && <Text style={styles.muted}>Dans le journal, notez ce symptôme et votre sommeil, stress, énergie ou sport le même jour. Une comparaison demande au moins trois jours dans chaque groupe.</Text>}
       {associations.map(({ field, groups }) => <View key={field} style={{ gap: 4 }}>
@@ -118,6 +120,11 @@ export function InsightsScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
       </View>)}
       {associations.length > 0 && <Text style={styles.muted}>Jours avec symptôme sur les jours où les deux observations sont renseignées. Ces écarts ne prouvent pas de lien de cause à effet.</Text>}
     </Card>
+
+    {!active.settings.predictionsPaused && !active.settings.periodFree && <Card>
+      <Text accessibilityRole="header" style={styles.subtitle}>Humeur et énergie selon les phases</Text>
+      <MoodEnergyByPhase entries={currentEntries} periods={periods} fields={active.customFields} />
+    </Card>}
 
     {zones.length > 0 && <Card>
       <Text accessibilityRole="header" style={styles.subtitle}>Zones douloureuses</Text>

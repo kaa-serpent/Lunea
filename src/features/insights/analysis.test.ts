@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, type JournalEntry } from '../../contracts';
-import { analyzeCycles, calendarPhases, cycleSegments, phaseDates } from './analysis';
+import { analyzeCycles, calendarPhases, completedPeriods, cycleDayFrequency, cycleSegments, phaseDates, phaseFrequency, phaseStats } from './analysis';
 const entry = (date: string, flow: JournalEntry['flow'] = 'none'): JournalEntry => ({ id: date, date, flow, symptoms: {}, notes: '', customValues: {}, createdAt: '', updatedAt: '' });
 const sample = () => Array.from({ length: 85 }, (_, i) => entry(addDays('2025-01-01', i), i % 28 === 0 ? 'medium' : 'none'));
 describe('analyzeCycles', () => {
@@ -77,5 +77,35 @@ describe('phaseDates', () => {
     expect(phaseDates(entries, start, '2026-12-21').afterPeriod).toBeUndefined();
     expect(phaseDates(entries, start, '2026-12-22').ovulation).toBeUndefined();
     expect(phaseDates(entries, start, '2026-12-22', '2027-01-04').ovulation).toBeUndefined();
+  });
+});
+
+describe('lectures par phase et par jour du cycle', () => {
+  const build = () => {
+    const entries = Array.from({ length: 85 }, (_, i): JournalEntry => ({
+      id: String(i), date: addDays('2025-01-01', i), flow: i % 28 < 4 ? 'medium' : 'none',
+      symptoms: { mood: i % 28 === 24 ? 2 : 0 }, customValues: {}, notes: '', createdAt: '', updatedAt: '',
+    }));
+    const analysis = analyzeCycles(entries);
+    return { entries, periods: completedPeriods(entries, analysis.cycles) };
+  };
+
+  it('somme les valeurs par phase sans compter les jours non renseignés', () => {
+    const { entries, periods } = build();
+    delete entries[5].symptoms.mood;
+    const { counts, cycles } = phaseStats(entries, periods, entry => entry.symptoms.mood);
+    expect(cycles).toBe(3);
+    expect(counts.reduce((sum, phase) => sum + phase.recorded, 0)).toBe(3 * 28 - 1);
+    expect(counts[3].sum).toBe(6);
+    expect(phaseFrequency(entries, periods, 'mood').counts[3]).toEqual({ recorded: counts[3].recorded, present: 3 });
+  });
+
+  it('range les saisies par jour du cycle', () => {
+    const { entries, periods } = build();
+    const days = cycleDayFrequency(entries, periods, 'mood');
+    expect(days).toHaveLength(35);
+    expect(days[24]).toEqual({ day: 25, recorded: 3, present: 3 });
+    expect(days[0]).toEqual({ day: 1, recorded: 3, present: 0 });
+    expect(days[30]).toEqual({ day: 31, recorded: 0, present: 0 });
   });
 });

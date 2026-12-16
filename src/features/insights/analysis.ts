@@ -107,9 +107,11 @@ export function completedPeriods(entries: JournalEntry[], cycles: Cycle[]) {
   }));
 }
 
-export function phaseFrequency(entries: JournalEntry[], periods: ReturnType<typeof completedPeriods>, symptom: Symptom) {
-  const readings = new Map(entries.map(entry => [entry.date, entry.symptoms[symptom]]));
-  const counts = Array.from({ length: 4 }, () => ({ recorded: 0, present: 0 }));
+/** Lit une valeur par jour et la répartit dans les quatre phases des cycles terminés. */
+export function phaseStats(entries: JournalEntry[], periods: ReturnType<typeof completedPeriods>,
+  read: (entry: JournalEntry) => number | undefined) {
+  const readings = new Map(entries.map(entry => [entry.date, read(entry)]));
+  const counts = Array.from({ length: 4 }, () => ({ recorded: 0, present: 0, sum: 0 }));
   let cycles = 0;
   for (const { start, nextStart, length } of periods) {
     const afterPeriod = addDays(start, length);
@@ -123,12 +125,35 @@ export function phaseFrequency(entries: JournalEntry[], periods: ReturnType<type
         if (value === undefined) continue;
         logged = true;
         counts[phase].recorded++;
+        counts[phase].sum += value;
         if (value > 0) counts[phase].present++;
       }
     });
     if (logged) cycles++;
   }
   return { counts, cycles };
+}
+
+export function phaseFrequency(entries: JournalEntry[], periods: ReturnType<typeof completedPeriods>, symptom: Symptom) {
+  const { counts, cycles } = phaseStats(entries, periods, entry => entry.symptoms[symptom]);
+  return { counts: counts.map(({ recorded, present }) => ({ recorded, present })), cycles };
+}
+
+/** Fréquence d’un symptôme selon le jour du cycle (1 = premier jour de flux), sur les cycles terminés. */
+export function cycleDayFrequency(entries: JournalEntry[], periods: ReturnType<typeof completedPeriods>,
+  symptom: Symptom, maxDay = 35) {
+  const readings = new Map(entries.map(entry => [entry.date, entry.symptoms[symptom]]));
+  const days = Array.from({ length: maxDay }, (_, i) => ({ day: i + 1, recorded: 0, present: 0 }));
+  for (const { start, nextStart } of periods) {
+    const cycleLength = Math.min(daysBetween(start, nextStart), maxDay);
+    for (let i = 0; i < cycleLength; i++) {
+      const value = readings.get(addDays(start, i));
+      if (value === undefined) continue;
+      days[i].recorded++;
+      if (value > 0) days[i].present++;
+    }
+  }
+  return days;
 }
 
 /** Half-open intervals so every day belongs to exactly one colour on the ring. */
