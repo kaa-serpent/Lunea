@@ -43,6 +43,10 @@ Points de vigilance :
 - Prochaine étape : obtenir des exports fictifs ou anonymisés de chaque application, ou seulement leurs noms de colonnes ou de clés, sans valeur, pour confirmer les formats. Ne jamais déposer d’export personnel dans le dépôt.
 - Sur téléphone, tester le sélecteur de fichiers pour les types CSV et JSON, la suppression du fichier copié dans le cache, un fichier de plus de 5 Mio et l’aperçu avant application.
 
+## Changer de téléphone
+
+Plus → Sauvegarde → « Changer de téléphone » : quatre étapes, puis `shareBackup` (`src/backup/index.ts`) crée le fichier `.lunea` chiffré dans le cache et ouvre la feuille de partage du système (AirDrop, Partage à proximité, câble, messagerie). Le fichier temporaire est supprimé à la fermeture. Lunea n’ouvre aucun réseau. À tester sur appareils réels : feuille de partage Android et iOS, annulation, phrases différentes, fichier reçu par messagerie puis restauration, rappels et verrouillage à reconfigurer.
+
 ## Accessibilité
 
 Tous les titres (`styles.title`, `styles.subtitle`) portent le rôle « titre ». Les onglets ont un libellé lu sans césure et leur texte plafonne à 130 % de la taille système. Les barres de zones douloureuses sont lues comme une seule ligne. Contrastes calculés (WCAG AA, texte normal ≥ 4,5) : ils passent pour les trois thèmes. À contrôler sur appareil avec TalkBack et VoiceOver, puis aux plus grandes tailles de texte.

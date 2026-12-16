@@ -25,11 +25,21 @@ export async function exportToFile(snapshot: DataSnapshot, passphrase: string): 
     try { await FileSystem.StorageAccessFramework.writeAsStringAsync(uri, encrypted); }
     catch (error) { await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined); throw error; }
   } else if (Platform.OS === 'ios') {
-    if (!FileSystem.cacheDirectory || !(await Sharing.isAvailableAsync())) throw new Error('Le partage de fichiers est indisponible.');
-    const uri = `${FileSystem.cacheDirectory}Lunea-${Date.now()}.lunea`;
-    try { await FileSystem.writeAsStringAsync(uri, encrypted); await Sharing.shareAsync(uri, { mimeType: 'application/octet-stream', UTI: 'public.data' }); }
-    finally { await FileSystem.deleteAsync(uri, { idempotent: true }); }
+    await shareEncrypted(encrypted);
   } else throw new Error('Plateforme non prise en charge.');
+}
+
+async function shareEncrypted(encrypted: string): Promise<void> {
+  if (!FileSystem.cacheDirectory || !(await Sharing.isAvailableAsync())) throw new Error('Le partage de fichiers est indisponible.');
+  const uri = `${FileSystem.cacheDirectory}Lunea-${Date.now()}.lunea`;
+  try { await FileSystem.writeAsStringAsync(uri, encrypted); await Sharing.shareAsync(uri, { mimeType: 'application/octet-stream', UTI: 'public.data' }); }
+  finally { await FileSystem.deleteAsync(uri, { idempotent: true }); }
+}
+
+/** Ouvre la feuille de partage du système (AirDrop, Nearby Share, câble, messagerie…) avec le fichier chiffré.
+ * Le fichier temporaire du cache est supprimé dès que la feuille se ferme. Aucun réseau n’est utilisé par Lunea. */
+export async function shareBackup(snapshot: DataSnapshot, passphrase: string): Promise<void> {
+  await shareEncrypted(await exportSnapshot(snapshot, passphrase));
 }
 
 export async function pickBackup(passphrase: string): Promise<DataSnapshot | null> {
