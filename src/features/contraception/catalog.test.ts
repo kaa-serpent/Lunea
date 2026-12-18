@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { discouraged, featured, findMethods, methods, partnerFilter, research } from './catalog';
+import { discouraged, featured, irreversible, findMethods, methods, partnerFilter, research } from './catalog';
 
 describe('contraception masculine', () => {
   it('signale les méthodes portées par le partenaire', () => {
@@ -19,6 +19,10 @@ describe('contraception masculine', () => {
     expect(discouraged(retrait)).toBe(true);
     expect(featured(retrait)).toBe(false);
     expect(retrait.detail).toMatch(/^Déconseillé/);
+  });
+
+  it('signale les méthodes sans retour en arrière', () => {
+    expect(methods.filter(irreversible).map(m => m.name)).toEqual(['Vasectomie', 'Stérilisation tubaire']);
   });
 
   it('présente les pistes à l’étude avec une source', () => {

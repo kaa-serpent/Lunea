@@ -68,6 +68,8 @@ export type Method = typeof methods[number];
 export const partnerFilter = 'Contraception masculine';
 export const filters = ['Toutes', partnerFilter, ...families, 'Protection IST', 'Longue durée'] as const;
 
+/** Méthodes sans retour en arrière possible, signalées par le panneau impasse. */
+export const irreversible = (m: Method) => m.family === 'Définitive';
 /** Le retrait est masculin mais déconseillé : trop d’échecs en usage courant. */
 export const discouraged = (m: Method) => m.name === 'Retrait';
 /** Mis en avant : méthode masculine réversible et fiable. La vasectomie reste parmi les méthodes définitives. */
