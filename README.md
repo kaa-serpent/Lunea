@@ -97,6 +97,7 @@ Les **15 fiches santé** expliquent le cycle, les règles irrégulières, l’en
 
 <img src="docs/readme/contraception.svg" width="100%" alt="Comparateur de l’implant, du DIU au cuivre et du préservatif externe avec leur efficacité, fiche de la pilule Leeloo et veille ANSM">
 
+- 🤝 **Contraception masculine en avant** : le préservatif externe passe en premier, avec un filtre dédié : porté par le partenaire, il n’a aucun effet sur votre corps. Le retrait est clairement déconseillé. La rubrique présente aussi les pistes masculines peu connues et pas encore autorisées en Europe : gel injecté dans les canaux déférents, pilule sans hormones, gel hormonal et méthodes thermiques. Pour chacune, elle donne les effets rapportés dans les essais et une source.
 - ⚖️ **Comparateur de 17 méthodes** : efficacité courante et théorique, rythme, prix indicatif et protection contre les IST. Comparez jusqu’à trois méthodes côte à côte.
 - 💊 **15 pilules françaises** : composition, effets indésirables cités par la notice et conduite à tenir en cas d’oubli. Ces fiches fonctionnent hors ligne.
 - 📰 **Veille ANSM** : à l’ouverture de la rubrique **Pilules**, Lunea consulte les [flux publics de l’ANSM](https://ansm.sante.fr/page/flux-rss). C’est le seul appel réseau de l’application. Le serveur reçoit l’adresse IP. Vos recherches et votre journal restent sur le téléphone.
