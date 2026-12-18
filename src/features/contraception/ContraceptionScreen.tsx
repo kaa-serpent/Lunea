@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, Choice, Icon, useTheme } from '../../ui';
-import { comparison, families, guide, medicines, methods, missed, normalize, pills, reviewed } from './catalog';
+import { comparison, discouraged, featured, filters, findMethods, guide, medicines, methods, missed, normalize, partnerFilter, pills, research, researchReviewed, reviewed } from './catalog';
+import type { Method } from './catalog';
 import { NewsPanel } from './NewsPanel';
 import { Source } from './Source';
 
@@ -56,23 +57,20 @@ function Entry({ name, summary, children }: { name: string; summary: string; chi
   </Card>;
 }
 
-type Method = typeof methods[number];
 const rate = (m: Method) => [m.usual, m.perfect].map(n => String(n).replace('.', ',') + ' %').join(' / ');
 
 function Methods() {
   const { styles, colors } = useTheme();
   const [query, search] = useState('');
-  const [filter, setFilter] = useState('Toutes');
+  const [filter, setFilter] = useState<typeof filters[number]>('Toutes');
   const [selected, select] = useState<Method[]>([]);
-  const results = methods.filter(m => normalize(m.name + ' ' + m.detail).includes(normalize(query)) &&
-    (filter === 'Toutes' || filter === m.family || (filter === 'Protection IST' && m.ist)
-      || (filter === 'Longue durée' && /ans|années/.test(m.rhythm))));
+  const results = findMethods(query, filter);
   return <>
+    <Shared show={() => { search(''); setFilter(partnerFilter); }} active={filter === partnerFilter} />
     <Text accessibilityRole="header" style={styles.title}>Comparer les méthodes</Text>
     <Filter placeholder="Implant, stérilet, pilule…" value={query} change={search} />
     <View style={styles.row}>
-      {['Toutes', ...families, 'Protection IST', 'Longue durée'].map(f =>
-        <Choice key={f} title={f} selected={filter === f} onPress={() => setFilter(f)} />)}
+      {filters.map(f => <Choice key={f} title={f} selected={filter === f} onPress={() => setFilter(f)} />)}
     </View>
     <View style={{ backgroundColor: colors.greenSoft, padding: 16, gap: 10, borderRadius: 18 }}>
       <Text style={[styles.label, { color: colors.green }]}>Efficacité sur un an · courante / théorique</Text>
@@ -90,7 +88,8 @@ function Methods() {
     {results.map(m => {
       const included = selected.includes(m);
       return <View key={m.name} style={{ gap: 10 }}>
-        <Entry name={m.name} summary={m.rhythm + ' · ' + rate(m)}>
+        <Entry name={m.name} summary={(featured(m) ? 'Masculine · ' : discouraged(m) ? 'Déconseillé · ' : '') + m.rhythm + ' · ' + rate(m)}>
+          {featured(m) && <Text style={[styles.label, { color: colors.green }]}>Portée par le partenaire, sans effet sur votre corps</Text>}
           <Text style={styles.text}>{m.detail}</Text>
           <Text style={styles.label}>{m.family} · {m.price}</Text>
           <Source label="Fiche de Santé publique France" url={m.url} />
@@ -101,6 +100,39 @@ function Methods() {
       </View>;
     })}
     <Text style={styles.muted}>La rubrique Pilules consulte automatiquement les flux de l’ANSM à son ouverture si vous êtes en ligne. Aucune recherche ni donnée du journal n’est envoyée.</Text>
+  </>;
+}
+
+function Shared({ show, active }: { show: () => void; active: boolean }) {
+  const { styles, colors } = useTheme();
+  return <>
+    <Card>
+      <Text style={[styles.eyebrow, { color: colors.green }]}>CONTRACEPTION PARTAGÉE</Text>
+      <Text accessibilityRole="header" style={styles.title}>Et si votre partenaire s’en chargeait ?</Text>
+      <Text style={styles.text}>La contraception ne repose pas forcément sur vous. Le préservatif externe est porté par le partenaire : pas d’hormones, rien à poser dans votre corps et aucun effet sur vos règles.</Text>
+      {methods.filter(featured).map(m => <View key={m.name} style={{ gap: 2 }}>
+        <Text style={styles.label}>{m.name} · {rate(m)}</Text>
+        <Text style={styles.muted}>{m.ist ? 'Protège aussi des IST · ' : ''}{m.rhythm}</Text>
+      </View>)}
+      <Text style={styles.text}>Il peut aussi compléter n’importe quelle autre méthode, par exemple en cas d’oubli de pilule.</Text>
+      <View style={{ backgroundColor: colors.accentSoft, padding: 14, gap: 6, borderRadius: 14 }}>
+        <Text style={[styles.label, { color: colors.danger }]}>Le retrait, on oublie</Text>
+        <Text style={styles.text}>Ce n’est pas Lucky Luke : personne ne se retire plus vite que son ombre. Du liquide contenant des spermatozoïdes peut s’écouler bien avant l’éjaculation, et environ 1 couple sur 5 connaît une grossesse dans l’année.</Text>
+      </View>
+      {!active && <Button title="Voir la contraception masculine" variant="secondary" onPress={show} />}
+      <Text style={styles.muted}>La vasectomie, solution définitive, figure aussi dans la liste.</Text>
+    </Card>
+    <Text accessibilityRole="header" style={styles.subtitle}>Bientôt pour les hommes ?</Text>
+    <Text style={styles.text}>Ces méthodes masculines ne sont pas autorisées en Europe ou y restent confidentielles. Les essais rapportent peu d’effets secondaires, mais sur un nombre limité de volontaires.</Text>
+    {research.map(r => <Entry key={r.name} name={r.name} summary={r.summary}>
+      <Text style={styles.text}>{r.how}</Text>
+      <Text style={styles.label}>Effets rapportés</Text>
+      <Text style={styles.text}>{r.effects}</Text>
+      <Text style={styles.label}>Où en est-on ?</Text>
+      <Text style={styles.text}>{r.status}</Text>
+      <Source label={r.source} url={r.url} />
+    </Entry>)}
+    <Text style={styles.muted}>Point fait le {researchReviewed}. En attendant, parlez-en à un médecin ou en centre de santé sexuelle : certaines consultations de contraception masculine existent déjà.</Text>
   </>;
 }
 
