@@ -10,6 +10,8 @@ Administration : Mac + cloudflared → ssh-lunea (Cloudflare Access) → tunnel 
 
 Cloudflare voit l'adresse IP des visiteurs, comme tout intermédiaire. Les deux nginx n'écrivent aucun journal d'accès, et l'adresse n'est pas transmise au conteneur.
 
+**Première installation :** suivre [creer-la-vm.md](creer-la-vm.md), une consigne pas à pas qui peut être confiée à un agent.
+
 ## Ressources à créer
 
 Toutes sont dédiées à Lunea. Si un nom existe déjà, s'arrêter et chercher à qui il appartient. Ne modifier aucune ressource d'une autre application.
@@ -23,7 +25,7 @@ Toutes sont dédiées à Lunea. Si un nom existe déjà, s'arrêter et chercher 
 | Cloudflare | Tunnel `cloudflared` | `lunea-prod` |
 | Cloudflare | Sous-domaines | `lunea`, `test-lunea` et `ssh-lunea` `.accesdiscret.fr` |
 | Cloudflare | Application Access | `ssh-lunea.accesdiscret.fr` uniquement |
-| GitHub | Paquet | `ghcr.io/kaa-serpent/lunea`, créé par la CI, à rendre public |
+| GitHub | Paquet | `ghcr.io/kaa-serpent/lunea`, créé par la CI, déjà public |
 
 **Gabarit.** 1 Go est le minimum conseillé : le système, Docker et `cloudflared` occupent l'essentiel de la mémoire, chaque conteneur est limité à 96 Mo. 512 Mo peut suffire avec le fichier d'échange du modèle, mais ce n'est pas mesuré ; dans ce cas, essayer d'abord sans laisser la préproduction allumée. Le disque doit garder au moins 1 Go libre.
 
@@ -52,7 +54,7 @@ Host lunea-prod
 ## 2. Publier l'image
 
 1. Pousser sur `pwa` ou `main`. Le workflow **Image Lunea** construit, teste, puis publie l'image. Son résumé donne le SHA et l'empreinte.
-2. La première fois, ouvrir le paquet `lunea` dans GitHub → *Package settings* → *Change visibility* → **Public**. Le code l'est déjà, et la VM n'a ainsi besoin d'aucun jeton GitHub.
+2. Le paquet `lunea` est public : la VM n'a besoin d'aucun jeton GitHub.
 3. Vérifier que **toute** la CI est verte pour ce SHA, y compris « Verification Lunea » :
 
 ```bash
@@ -104,7 +106,7 @@ En secours, la CSP bloque les scripts étrangers et `no-transform` demande à Cl
 ssh lunea-prod 'cloud-init status --wait; systemctl is-active ssh nginx docker cloudflared; swapon --show; free -m'
 ```
 
-6. Le jeton reste dans les métadonnées OpenStack. Le **renouveler** dans Cloudflare, puis le remplacer sur la VM sans qu'il apparaisse dans l'historique. Garder une session SSH ouverte jusqu'à la vérification.
+6. Le jeton reste dans les métadonnées OpenStack. Le **renouveler** dans Cloudflare, puis le remplacer sur la VM sans qu'il apparaisse dans l'historique. Relire le fichier avant de redémarrer : SSH passe par ce même tunnel, une erreur couperait l'accès.
 
 ```bash
 ssh lunea-prod
