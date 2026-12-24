@@ -768,7 +768,7 @@ def donnees():
         s += lock_glyph(cx, 160, C['accent'], 2.6)
         s += t(cx, 262, 'Journal chiffré', 15, C['ink'], 700, 'middle')
         s += t(cx, 280, 'sur cet appareil', 12, C['muted'], 400, 'middle')
-        s += chips(cx - 76, 302, ['Biométrie', 'Mode discret'], (), 10.5, 6, h=24, pad=9)
+        s += chips(cx - 76, 302, ['Sans compte', 'Hors ligne'], (), 10.5, 6, h=24, pad=9)
         return s
     body += phone(340, 46, 200, 400, inner)
     # gauche : pas de serveur

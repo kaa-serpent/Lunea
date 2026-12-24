@@ -23,6 +23,8 @@ The migration from the native apps follows `PLAN-PWA.md` (branch `pwa`). The las
 - `src/platform` — browser services: `dialog.tsx`, `files.ts`.
 - `src/storage` — `repository.ts` (journal rules over a `StateStore` with revision check), `validation.ts` (applied on load and import), `merge.ts` (import merge: dedupes, keeps local values on conflict, rejects stale previews), `vault.ts` (states, lock, recovery), `sealing.ts` (AES-GCM records), `database.ts` (IndexedDB only: never await crypto inside a transaction), `index.ts` (the `vault`).
 - `src/backup` — portable `.lunea` encrypted backup (Argon2id + XChaCha20-Poly1305 via libsodium-wrappers-sumo); format spec in `src/backup/README.md` (parameters strictly fixed for v1). Import never enables reminders or lock. Argon2id runs in one worker (`client.ts`, `jobs.ts`), also used by the vault: add jobs there, a second worker sharing its modules breaks silently.
+- `src/pwa` + `public/` + `scripts/build-pwa.mjs` — landing page at `/`, app at `/app/`, install gate on iOS Safari, service worker (precache with integrity hashes; an update applies only on request).
+- `deploy/`, `Dockerfile`, `.github/workflows/image.yml` — nginx image with the ANSM relay (`/api/ansm/<feed>`), built and tested in CI.
 - `src/features/<area>` — screens plus pure logic and colocated `*.test.ts`: `journal`, `calendar`, `insights`, `contraception`, `reminders` (`plan.ts`, `messages.ts`: 7 groups × 11 odd-count variants so rotation covers every message), `privacy`, `report`, `backup`.
 - `App.tsx` merges pause preference and no-periods mode into the screens; `src/ui.tsx` exposes the theme (light, plum, dark, system). Printed reports keep a light background.
 - Prediction rules: from the first flux a rough range assuming a 28-day cycle; 12-month projections and predictive reminders need ≥ 3 complete cycles. See `docs/planning.md`.
@@ -33,8 +35,14 @@ The migration from the native apps follows `PLAN-PWA.md` (branch `pwa`). The las
 - `accessibilityState` is ignored: use `aria-*` props, and `pressedState()` for toggle buttons.
 - Metro emits classic scripts: a dependency using `import.meta` breaks the whole app at load time although the export succeeds. Always run the e2e tests.
 
+## E2E traps
+
+- Use `test` from `e2e/profile.ts` when the journal matters: Playwright contexts are private browsing, where WebKit loses IndexedDB mid-session.
+- Open `/app/`, and call `simulateStandalone` first, otherwise the iPhone project gets the install guide.
+- Linux WebKit (CI) differs from macOS: run the suite on a Mac too.
+
 ## Conventions and docs
 
 - Never commit journal data, backups, keys or personal screenshots; use fictional data only.
 - Notification content is generic/neutral; discreet and locked modes always use a general phrase.
-- Docs worth reading before touching a feature: `PLAN-PWA.md`, `docs/sante.md`, `docs/planning.md`, `docs/tendances.md`, `VALIDATION.md` (device test results). `docs/reprise.md` still describes the native apps. Update the relevant doc and README when behavior changes.
+- Docs worth reading before touching a feature: `PLAN-PWA.md`, `docs/sante.md`, `docs/planning.md`, `docs/tendances.md`, `VALIDATION.md` (device test results). `docs/reprise.md` (state and traps), `deploy/README.md` (hosting; nothing deploys automatically). Update the relevant doc and README when behavior changes.
