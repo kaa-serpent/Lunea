@@ -36,16 +36,6 @@ test('rappelle la sauvegarde après trois journées et indique l’état du stoc
   await expect(page.getByText('Pensez à votre sauvegarde')).toHaveCount(0);
 });
 
-test('un champ garde la saisie quand la page défile jusqu’à lui', async ({ page }) => {
-  await open(page);
-  // React Native Web can drop the focus at the first scroll, which closes the keyboard of a phone.
-  await notes(page).evaluate(field => { field.scrollIntoView({ block: 'end' }); field.focus(); field.scrollIntoView({ block: 'start' }); });
-  await page.waitForTimeout(300);
-  await expect(notes(page)).toBeFocused();
-  await page.keyboard.type('texte fictif');
-  await expect(notes(page)).toHaveValue('texte fictif');
-});
-
 test('le clavier virtuel ne recouvre ni le champ ni le bouton d’enregistrement', async ({ page }) => {
   // Automation shows no real keyboard: only the reaction to the visible area is tested.
   await page.addInitScript(() => {

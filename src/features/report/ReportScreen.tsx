@@ -24,8 +24,8 @@ export function ReportScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
       <Input label="Fin (AAAA-MM-JJ)" value={end} onChangeText={setEnd} />
     </Card>
     <Card><Text accessibilityRole="header" style={styles.subtitle}>Contenu du rapport</Text>
-      <Text style={styles.label}>Inclure les symptômes</Text><Switch accessibilityLabel="Inclure les symptômes" trackColor={{true:colors.accent}} value={symptoms} onValueChange={setSymptoms} />
-      <Text style={styles.label}>Inclure les notes</Text><Switch accessibilityLabel="Inclure les notes" trackColor={{true:colors.accent}} value={notes} onValueChange={setNotes} />
+      <Text style={styles.label}>Inclure les symptômes</Text><Switch accessibilityLabel="Inclure les symptômes" trackColor={{ true: colors.accent, false: colors.muted }} value={symptoms} onValueChange={setSymptoms} />
+      <Text style={styles.label}>Inclure les notes</Text><Switch accessibilityLabel="Inclure les notes" trackColor={{ true: colors.accent, false: colors.muted }} value={notes} onValueChange={setNotes} />
     </Card>
     <ReportOutput name="rapport" generate={generate} />
   </ScrollView>;

@@ -61,18 +61,18 @@ export function SettingsScreen({ snapshot, repository, onChanged, onErased, onBa
       <Text style={styles.muted}>Masque le cycle et suspend les prévisions et rappels associés. Votre historique est conservé.</Text>
       <Switch accessibilityLabel="Suivi sans règles" disabled={busy} value={!!settings.periodFree} onValueChange={periodFree => void run(() => update({ periodFree }))} />
     </Card>
-    <Card><Text style={styles.label}>Mettre les prévisions en pause</Text><Switch trackColor={{true:colors.accent}} accessibilityLabel="Mettre les prévisions en pause" disabled={busy || settings.periodFree} value={!!settings.periodFree || settings.predictionsPaused} onValueChange={value => { void run(() => update({ predictionsPaused: value })); }} /></Card>
+    <Card><Text style={styles.label}>Mettre les prévisions en pause</Text><Switch trackColor={{ true: colors.accent, false: colors.muted }} accessibilityLabel="Mettre les prévisions en pause" disabled={busy || settings.periodFree} value={!!settings.periodFree || settings.predictionsPaused} onValueChange={value => { void run(() => update({ predictionsPaused: value })); }} /></Card>
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text accessibilityRole="header" style={[styles.subtitle, { flex: 1 }]}>Petits mots doux</Text>
-        <Switch accessibilityLabel="Petits mots doux" trackColor={{ true: colors.accent }} disabled={busy}
+        <Switch accessibilityLabel="Petits mots doux" trackColor={{ true: colors.accent, false: colors.muted }} disabled={busy}
           value={!!settings.encouragementsEnabled}
           onValueChange={enabled => void run(() => update({ encouragementsEnabled: enabled }))} />
       </View>
       <Text style={styles.muted}>Un encouragement le mercredi et le dimanche à partir de 14 h, affiché quand vous ouvrez Lunea, selon votre ressenti du jour ou la phase estimée du cycle. En mode discret ou verrouillé, les mots restent généraux.</Text>
       <Text style={styles.text}>« Vous avez le droit d’aller à votre rythme. »</Text>
     </Card>
-    <Card><Text accessibilityRole="header" style={styles.subtitle}>Un moment pour vous</Text><Text style={styles.label}>Rappel quotidien</Text><Text style={styles.muted}>Affiché à l’ouverture de Lunea, à partir de l’heure choisie.</Text><Switch trackColor={{true:colors.accent}} accessibilityLabel="Rappel quotidien" disabled={busy} value={settings.reminderEnabled} onValueChange={saveReminder} />
+    <Card><Text accessibilityRole="header" style={styles.subtitle}>Un moment pour vous</Text><Text style={styles.label}>Rappel quotidien</Text><Text style={styles.muted}>Affiché à l’ouverture de Lunea, à partir de l’heure choisie.</Text><Switch trackColor={{ true: colors.accent, false: colors.muted }} accessibilityLabel="Rappel quotidien" disabled={busy} value={settings.reminderEnabled} onValueChange={saveReminder} />
     <View style={{gap:8}}><Text style={styles.label}>Heure (0 à 23)</Text><TextInput accessibilityLabel="Heure du rappel" keyboardType="number-pad" value={hour} onChangeText={setHour} maxLength={2} editable={!busy} style={styles.input} /></View>
     <View style={{gap:8}}><Text style={styles.label}>Minutes (0 à 59)</Text><TextInput accessibilityLabel="Minutes du rappel" keyboardType="number-pad" value={minute} onChangeText={setMinute} maxLength={2} editable={!busy} style={styles.input} /></View>
     {settings.reminderEnabled && <Button title="Enregistrer l’heure du rappel" disabled={busy} onPress={() => saveReminder(true)} />}
