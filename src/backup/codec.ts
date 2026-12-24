@@ -1,12 +1,12 @@
 import type { DataSnapshot } from '../contracts';
 import { validateSnapshot } from '../storage/validation';
 
-/** Subset shared by react-native-libsodium and libsodium-wrappers-sumo. */
+/** Subset of libsodium-wrappers-sumo used by the format. */
 export interface Sodium {
   ready?: Promise<unknown>;
   randombytes_buf(length: number): Uint8Array;
   crypto_pwhash(length: number, password: Uint8Array, salt: Uint8Array, ops: number, memory: number, algorithm: number): Uint8Array;
-  // The native 1.7 wrapper accepts AAD only as a string and encodes it as UTF-8.
+  // The wrapper encodes a string AAD as UTF-8.
   crypto_aead_xchacha20poly1305_ietf_encrypt(message: Uint8Array, aad: string, secret: null, nonce: Uint8Array, key: Uint8Array): Uint8Array;
   crypto_aead_xchacha20poly1305_ietf_decrypt(secret: null, cipher: Uint8Array, aad: string, nonce: Uint8Array, key: Uint8Array): Uint8Array;
   to_base64(bytes: Uint8Array, variant: number): string;
@@ -21,16 +21,14 @@ const OPS = 3;
 const MEMORY = 64 * 1024 * 1024;
 const ALG_ARGON2ID13 = 2;
 const fail = (code: BackupError['code'], message: string): never => { throw new BackupError(code, message); };
-const utf8 = (text: string): Uint8Array => {
-  const encoded = encodeURIComponent(text);
-  const result: number[] = [];
-  for (let i = 0; i < encoded.length; i++) {
-    if (encoded[i] === '%') { result.push(parseInt(encoded.slice(i + 1, i + 3), 16)); i += 2; }
-    else result.push(encoded.charCodeAt(i));
-  }
-  return new Uint8Array(result);
-};
-const decodeUtf8 = (data: Uint8Array): string => decodeURIComponent(Array.from(data, b => '%' + b.toString(16).padStart(2, '0')).join(''));
+const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
+const decodeUtf8 = (data: Uint8Array): string => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data);
+/** The v1 derivation, shared with the vault. Blocks the calling thread: the interface goes through `deriveKey` in client.ts. */
+export function deriveKeySync(sodium: Pick<Sodium, 'crypto_pwhash'>, password: Uint8Array, salt: Uint8Array): Uint8Array {
+  if (salt.length !== 16) throw new Error('Sel de dérivation invalide.');
+  try { return sodium.crypto_pwhash(32, password, salt, OPS, MEMORY, ALG_ARGON2ID13); }
+  catch { throw new Error('Le chiffrement a échoué, sans doute par manque de mémoire. Fermez d’autres applications puis réessayez.'); }
+}
 interface Header { magic: 'LUNEA'; version: 1; kdf: 'argon2id13'; ops: number; memory: number; cipher: 'xchacha20poly1305'; salt: string; nonce: string }
 const headerText = (h: Header): string => JSON.stringify({ magic: h.magic, version: h.version, kdf: h.kdf, ops: h.ops, memory: h.memory, cipher: h.cipher, salt: h.salt, nonce: h.nonce });
 const cleanSnapshot = (snapshot: DataSnapshot): DataSnapshot => ({ schemaVersion: snapshot.schemaVersion, entries: snapshot.entries, customFields: snapshot.customFields, settings: snapshot.settings });
@@ -48,7 +46,7 @@ export function createBackupCodec(sodium: Sodium) {
     const password = utf8(passphrase.normalize('NFC'));
     let key: Uint8Array | undefined;
     try {
-      key = sodium.crypto_pwhash(32, password, salt, OPS, MEMORY, ALG_ARGON2ID13);
+      key = deriveKeySync(sodium, password, salt);
       const ciphertext = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(payload, headerText(h), null, nonce, key);
       const text = JSON.stringify({ header: h, ciphertext: sodium.to_base64(ciphertext, BASE64_ORIGINAL) });
       if (text.length > MAX_TEXT) return fail('size', 'Sauvegarde trop volumineuse.');
@@ -71,7 +69,7 @@ export function createBackupCodec(sodium: Sodium) {
     const password = utf8(passphrase.normalize('NFC'));
     let key: Uint8Array | undefined, plain: Uint8Array | undefined;
     try {
-      key = sodium.crypto_pwhash(32, password, salt, OPS, MEMORY, ALG_ARGON2ID13);
+      key = deriveKeySync(sodium, password, salt);
       try { plain = sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(null, cipher, headerText(h), nonce, key); }
       catch { return fail('authentication', 'Phrase secrète incorrecte ou sauvegarde altérée.'); }
       let snapshot: unknown;
