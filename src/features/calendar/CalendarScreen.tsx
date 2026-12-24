@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isCivilDate, localToday, type CalendarEvent, type Flow, type RepositorySnapshot } from '../../contracts';
 import { calendarPhases, earlyEstimateNote } from '../insights/analysis';
 import { phaseColors, phaseNames, phaseTints } from '../insights/ringGeometry';
-import { Button, Card, Icon, Input, useTheme, type Theme } from '../../ui';
+import { Button, Card, Icon, Input, pressedState, useTheme, type Theme } from '../../ui';
 import { annualPlan } from './planning';
 import { Planner } from './Planner';
 
@@ -74,7 +74,7 @@ export function CalendarScreen({ snapshot, onSelect, saveEvents }: { saveEvents:
         <Pressable accessibilityLabel="Mois suivant" accessibilityRole="button" style={calendar.arrow} disabled={!valid || month === '9999-12'} onPress={() => move(1)}><Icon name="chevron-forward" size={22} color={colors.accent} /></Pressable>
       </View>
       {valid && <View>
-        <View style={calendar.week}>{weekdays.map((day, i) => <Text key={i} style={calendar.weekday} accessibilityElementsHidden importantForAccessibility="no">{day}</Text>)}</View>
+        <View style={calendar.week}>{weekdays.map((day, i) => <Text key={i} style={calendar.weekday} aria-hidden>{day}</Text>)}</View>
         {weeks.map((week, row) => <View key={row} style={calendar.week}>{week.map((date, column) => {
           if (!date) return <View key={`empty-${column}`} style={calendar.empty} />;
           const observation = byDate.get(date);
@@ -84,7 +84,7 @@ export function CalendarScreen({ snapshot, onSelect, saveEvents }: { saveEvents:
           const hasEvent = snapshot.settings.events?.some(item => item.from <= date && date <= item.to);
           const active = selected === date;
           const current = date === today;
-          return <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={`${dateLabel(date)}${hasEvent ? ', événement' : ''}${current ? ', aujourd’hui' : ''}. ${possiblePeriod(date) ? (early ? 'Début des règles très approximatif. ' : 'Règles possibles. ') : ''}${phase !== undefined ? `Estimation, ${phaseNames[phase]}. ` : ''}${observation ? `${observation.flow ? flowLabels[observation.flow] : 'Flux non renseigné'}. ${observation.spotting === true ? 'Spotting' : observation.spotting === false ? 'Pas de spotting' : 'Spotting non renseigné'}.` : 'Aucune saisie.'}`} onPress={() => setSelected(date)} style={({ pressed }) => [calendar.day, { backgroundColor }, active && calendar.selected, current && !active && calendar.today, pressed && { opacity: 0.65 }]}>
+          return <Pressable key={date} accessibilityRole="button" {...pressedState(active)} accessibilityLabel={`${dateLabel(date)}${hasEvent ? ', événement' : ''}${current ? ', aujourd’hui' : ''}. ${possiblePeriod(date) ? (early ? 'Début des règles très approximatif. ' : 'Règles possibles. ') : ''}${phase !== undefined ? `Estimation, ${phaseNames[phase]}. ` : ''}${observation ? `${observation.flow ? flowLabels[observation.flow] : 'Flux non renseigné'}. ${observation.spotting === true ? 'Spotting' : observation.spotting === false ? 'Pas de spotting' : 'Spotting non renseigné'}.` : 'Aucune saisie.'}`} onPress={() => setSelected(date)} style={({ pressed }) => [calendar.day, { backgroundColor }, active && calendar.selected, current && !active && calendar.today, pressed && { opacity: 0.65 }]}>
             <Text style={[calendar.number, active && { color: colors.accent, fontWeight: '700' }]}>{Number(date.slice(8))}</Text>
             <View style={calendar.marks}>{hasEvent && <Text style={calendar.other}>◆</Text>}<Text style={calendar.flow}>{observation?.flow ? flowMarks[observation.flow] : possiblePeriod(date) ? '≈' : ''}</Text>{observation?.spotting === true && <Text style={calendar.spotting}>S</Text>}{observation && !observation.flow && observation.spotting !== true && <Text style={calendar.other}>·</Text>}</View>
           </Pressable>;

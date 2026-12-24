@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Switch, Text } from 'react-native';
+import { ScrollView, Switch, Text } from 'react-native';
+import { showDialog } from '../../platform/dialog';
 import { Button, Card, Input, useTheme } from '../../ui';
 import { sharePdf } from './sharePdf';
 import { addDays, isCivilDate, localToday, type RepositorySnapshot } from '../../contracts';
@@ -13,7 +14,7 @@ export function ReportScreen({ snapshot }: { snapshot: RepositorySnapshot }) {
   const [symptoms, setSymptoms] = useState(true);
   const [busy, setBusy] = useState(false);
   const generate = async () => {
-    if (!isCivilDate(start) || !isCivilDate(end) || start > end) { Alert.alert('Période invalide', 'Saisissez deux dates valides au format AAAA-MM-JJ, dans l’ordre.'); return; }
+    if (!isCivilDate(start) || !isCivilDate(end) || start > end) { showDialog('Période invalide', 'Saisissez deux dates valides au format AAAA-MM-JJ, dans l’ordre.'); return; }
     setBusy(true);
     try {
       await sharePdf(reportHtml(snapshot.entries, start, end, notes, symptoms));

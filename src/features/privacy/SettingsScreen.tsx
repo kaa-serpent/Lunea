@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { showDialog } from '../../platform/dialog';
 import { Button, Card, Choice, useTheme } from '../../ui';
 import { JournalRepository, PortableSettings, RepositorySnapshot } from '../../contracts';
 import { AlertSettings } from '../reminders/AlertSettings';
 import { requestReminderPermission } from '../reminders';
-import { widgetAvailable } from '../widget';
-import { authenticate } from './authenticate';
 
 export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void> }) {
   const { colors, styles } = useTheme();
@@ -17,21 +16,15 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
-    try { await action(); } catch { Alert.alert('Une erreur est survenue', 'Veuillez réessayer.'); } finally { setBusy(false); }
+    try { await action(); } catch { showDialog('Une erreur est survenue', 'Veuillez réessayer.'); } finally { setBusy(false); }
   };
-  const widgetBlocked = !!(settings.lockEnabled || settings.periodFree || settings.discreet);
   const update = async (changes: Partial<PortableSettings>) => {
-    if (changes.lockEnabled || changes.periodFree || changes.discreet) changes.widgetEnabled = false;
     await repository.updateSettings(changes);
     await onChanged();
   };
-  const setLock = (value: boolean) => { void run(async () => {
-    if (value && !(await authenticate())) { Alert.alert('Verrouillage non activé', 'Validez avec la biométrie ou le code de votre téléphone. Si aucun verrouillage n’est configuré, ajoutez un code dans les réglages du téléphone puis réessayez.'); return; }
-    await update({ lockEnabled: value });
-  }); };
   const saveAlerts = async (changes: Partial<PortableSettings>, enable: boolean) => {
     if (enable && !(await requestReminderPermission(changes.encouragementsEnabled))) {
-      Alert.alert('Rappel indisponible', 'Autorisez les notifications dans les réglages du téléphone.');
+      showDialog('Rappel indisponible', 'Autorisez les notifications dans les réglages du téléphone.');
       return;
     }
     await update(changes);
@@ -42,12 +35,12 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
       return;
     }
     if (!/^\d{1,2}$/.test(hour) || !/^\d{1,2}$/.test(minute) || Number(hour) > 23 || Number(minute) > 59) {
-      Alert.alert('Heure invalide', 'Saisissez une heure de 0 à 23 et des minutes de 0 à 59.'); return;
+      showDialog('Heure invalide', 'Saisissez une heure de 0 à 23 et des minutes de 0 à 59.'); return;
     }
     const next = { ...settings, reminderEnabled: true, reminderHour: Number(hour), reminderMinute: Number(minute) };
     await saveAlerts(next, true);
   }); };
-  const confirmErase = () => Alert.alert('Effacer toutes les données ?', 'Le journal et les réglages sur cet appareil seront supprimés. Les sauvegardes et documents déjà exportés ne seront pas effacés.', [
+  const confirmErase = () => showDialog('Effacer toutes les données ?', 'Le journal et les réglages sur cet appareil seront supprimés. Les sauvegardes et documents déjà exportés ne seront pas effacés.', [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Tout effacer', style: 'destructive', onPress: () => { void run(async () => {
       await repository.erase();
@@ -56,18 +49,12 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
   ]);
   return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
     <Text accessibilityRole="header" style={styles.title}>Réglages</Text>
-    <Card><Text accessibilityRole="header" style={styles.subtitle}>Votre confidentialité</Text><Text style={styles.label}>Verrouillage par code ou biométrie</Text><Text style={styles.muted}>Utilise le code PIN, le schéma, le mot de passe ou la biométrie de votre téléphone.</Text><Switch trackColor={{true:colors.accent}} accessibilityLabel="Verrouillage par code ou biométrie" disabled={busy} value={settings.lockEnabled} onValueChange={setLock} /></Card>
+    <Card><Text accessibilityRole="header" style={styles.subtitle}>Votre confidentialité</Text><Text style={styles.label}>Phrase de verrouillage</Text><Text style={styles.muted}>Pas encore disponible dans cette version web.</Text></Card>
     <Card>
       <Text accessibilityRole="header" style={styles.subtitle}>Apparence</Text>
       <View style={styles.row}>{([['light', 'Clair'], ['plum', 'Prune'], ['dark', 'Sombre'], ['system', 'Téléphone']] as const).map(([theme, title]) =>
         <Choice key={theme} title={title} selected={(settings.theme ?? 'light') === theme} disabled={busy} onPress={() => void run(() => update({ theme }))} />
       )}</View>
-      {widgetAvailable && <>
-      <Text style={styles.label}>Jour du cycle sur le widget</Text>
-      <Text style={styles.muted}>{widgetBlocked ? 'Désactivé avec le verrouillage, le mode discret ou le suivi sans règles.' : 'Toute personne qui voit votre écran d’accueil pourra lire le jour du cycle. Ajoutez le widget Lunea depuis le téléphone.'}</Text>
-      <Switch accessibilityLabel="Jour du cycle sur le widget" disabled={busy || widgetBlocked}
-        value={!widgetBlocked && !!settings.widgetEnabled} onValueChange={widgetEnabled => void run(() => update({ widgetEnabled }))} />
-      </>}
       <Text style={styles.label}>Mode discret</Text>
       <Text style={styles.muted}>Masque le journal au démarrage et au retour dans l’application. Activez aussi le verrouillage pour exiger une authentification.</Text>
       <Switch accessibilityLabel="Mode discret" disabled={busy} value={!!settings.discreet} onValueChange={discreet => void run(() => update({ discreet }))} />

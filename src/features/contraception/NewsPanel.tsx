@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, Text } from 'react-native';
-import Storage from 'expo-sqlite/kv-store';
-import { getNetworkStateAsync } from 'expo-network';
 import { Button, Card, Icon, useTheme } from '../../ui';
 import { Archive, collect, readArchive } from './news';
 import { Source } from './Source';
 
+const network = async () => ({ isConnected: navigator.onLine, isInternetReachable: navigator.onLine });
 const key = 'ansm.gynecologie.v1';
 export function NewsPanel() {
   const { styles, colors } = useTheme();
@@ -34,7 +33,7 @@ export function NewsPanel() {
     async function refresh() {
       let previous: Archive = { articles: [] };
       try {
-        previous = readArchive(Storage.getItemSync(key));
+        previous = readArchive(localStorage.getItem(key));
         setArchive(previous);
       } catch { setStatus('Historique illisible.'); }
       if (AppState.currentState !== 'active') return;
@@ -47,12 +46,12 @@ export function NewsPanel() {
         setStatus('Délai dépassé. Historique conservé.');
       }, 12000);
       try {
-        const result = await collect(previous, signal, getNetworkStateAsync);
+        const result = await collect(previous, signal, network);
         if (signal.aborted) return;
         if (!result) return setStatus('Hors connexion. Historique conservé.');
         setArchive(result.archive);
         setStatus(result.partial ? 'Actualisation partielle. Certaines sources sont indisponibles.' : '');
-        try { Storage.setItemSync(key, JSON.stringify(result.archive)); }
+        try { localStorage.setItem(key, JSON.stringify(result.archive)); }
         catch { setStatus('Impossible d’enregistrer les actualités sur ce téléphone.'); }
       } catch {
         if (!signal.aborted) setStatus('Actualités indisponibles. Historique conservé.');
@@ -67,7 +66,7 @@ export function NewsPanel() {
   }, [attempt]);
 
   return <Card>
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => toggle(!expanded)}
+    <Pressable accessibilityRole="button" aria-expanded={expanded} onPress={() => toggle(!expanded)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
       <Icon name="newspaper-outline" size={20} color={colors.accent} />
       <Text style={[styles.label, { flex: 1 }]}>Actualités de l’ANSM ({archive.articles.length})</Text>

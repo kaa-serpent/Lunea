@@ -1,8 +1,9 @@
-﻿import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Linking, StatusBar, useColorScheme, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StatusBar, useColorScheme, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { DialogHost, showDialog } from './src/platform/dialog';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { JournalRepository, RepositorySnapshot } from './src/contracts';
-import { openRepository } from './src/storage';
+import { vault } from './src/storage';
 import { JournalScreen } from './src/features/journal/JournalScreen';
 import { CalendarScreen } from './src/features/calendar/CalendarScreen';
 import { BackupScreen } from './src/features/backup/BackupScreen';
@@ -10,7 +11,6 @@ import { InsightsScreen } from './src/features/insights/InsightsScreen';
 import { ContraceptionScreen } from './src/features/contraception/ContraceptionScreen';
 import { ReportScreen } from './src/features/report/ReportScreen';
 import { PrivacyGate, SettingsScreen } from './src/features/privacy';
-import { clearWidget, syncWidget } from './src/features/widget';
 import { KindnessBanner } from './src/features/reminders/KindnessBanner';
 import { syncReminders } from './src/features/reminders';
 import { Button, Icon, themes, ThemeContext, type Theme } from './src/ui';
@@ -27,7 +27,7 @@ const tools = [
   ['report', 'Rapport PDF', 'Choisir la période et les données à inclure', 'document-text-outline'],
 ] as const;
 
-function backTarget(tab: Tab): Tab | null {
+export function backTarget(tab: Tab): Tab | null {
   if (tab === 'backup' || tab === 'report' || tab === 'settings') return 'more';
   return tab === 'journal' ? null : 'journal';
 }
@@ -44,47 +44,19 @@ export default function App() {
   const shell = React.useMemo(() => makeShell(theme), [theme]);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('journal');
-  useEffect(() => {
-    const listener = Linking.addEventListener('url', ({ url }) => {
-      if (url === 'lunea://journal') setTab('journal');
-    });
-    return () => listener.remove();
-  }, []);
-  useEffect(() => {
-    // Android back: a tool returns to "Mon espace", a main tab to the journal,
-    // and only the journal lets the system leave the app.
-    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
-      const previous = backTarget(tab);
-      if (!previous) return false;
-      setTab(previous);
-      return true;
-    });
-    return () => listener.remove();
-  }, [tab]);
+  // TODO(lot F): drive backTarget from the History API.
   const [date, setDate] = useState<string | undefined>();
   const [journalVersion, setJournalVersion] = useState(0);
   const [draftState, setDraftState] = useState({ dirty: false, busy: false });
   const [notice, setNotice] = useState('');
-  const [widgetError, setWidgetError] = useState(false);
-  useEffect(() => {
-    if (!saved) return;
-    let active = true;
-    const sync = () => void syncWidget(saved).then(() => {
-      if (active) setWidgetError(false);
-    }).catch(() => { if (active) setWidgetError(true); });
-    sync();
-    const listener = AppState.addEventListener('change', state => { if (state === 'active') sync(); });
-    return () => { active = false; listener.remove(); };
-  }, [saved]);
   const load = useCallback(async () => {
     setError('');
     try {
-      const repo = await openRepository();
+      const repo = await vault.open();
       const data = await repo.snapshot();
       setRepository(repo); setSnapshot(data);
       await syncReminders(data.settings, data.entries).then(ok => setNotice(ok ? '' : 'Notifications non autorisées.')).catch(() => setNotice('Rappels indisponibles. Vérifiez les réglages.'));
     } catch (e) {
-      await clearWidget().catch(() => setWidgetError(true));
       if (__DEV__) console.warn('Lunea : ouverture du journal impossible.', e);
       setError('Impossible d’ouvrir votre journal pour le moment.');
     }
@@ -107,11 +79,11 @@ export default function App() {
   const moreSelected = ['more', 'backup', 'report', 'settings'].includes(tab);
   const replaceDraft = (action: () => void) => {
     if (draftState.busy) {
-      Alert.alert('Enregistrement en cours', 'Patientez avant d’ouvrir une autre journée ou un outil.');
+      showDialog('Enregistrement en cours', 'Patientez avant d’ouvrir une autre journée ou un outil.');
       return;
     }
     if (draftState.dirty) {
-      Alert.alert('Modifications non enregistrées', 'Cette action remplacera votre brouillon. Enregistrez-le dans le journal pour le conserver.', [
+      showDialog('Modifications non enregistrées', 'Cette action remplacera votre brouillon. Enregistrez-le dans le journal pour le conserver.', [
         { text: 'Annuler', style: 'cancel' }, { text: 'Continuer sans enregistrer', style: 'destructive', onPress: action },
       ]);
     } else action();
@@ -122,15 +94,13 @@ export default function App() {
       <Text accessibilityRole="header" style={styles.title}>Lunea</Text>
       {error ? <><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Text style={styles.text}>Vos données sont conservées. Vous pouvez réessayer sans les effacer.</Text><Button title="Réessayer" onPress={() => void load()} /></>
         : <><ActivityIndicator color={colors.accent} /><Text style={styles.text}>Ouverture de votre journal…</Text></>}
-    </View> : <PrivacyGate discreet={!!snapshot.settings.discreet} enabled={snapshot.settings.lockEnabled}>
+    </View> : <PrivacyGate discreet={!!snapshot.settings.discreet}>
       <View style={shell.brand}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Image source={require('./assets/lunea-logo.png')} style={{ width: 36, height: 36, borderRadius: 12 }} accessible={false} /><Text style={shell.wordmark}>lunea</Text></View><Text style={styles.label}>{tabs.find(([key]) => key === tab)?.[1] ?? ''}</Text></View>
       {snapshot.settings.encouragementsEnabled && <KindnessBanner />}
-      {widgetError && <Text accessibilityRole="alert" style={styles.error}>Widget indisponible. Retirez-le de l’écran d’accueil et vérifiez la version de l’application.</Text>}
       {!!notice && <Text accessibilityRole="alert" style={[styles.muted, { paddingHorizontal: 20 }]}>{notice}</Text>}
       <View style={{ flex: 1 }}>
         <View style={{ flex: 1, display: tab === 'journal' ? 'flex' : 'none' }}
-          pointerEvents={tab === 'journal' ? 'auto' : 'none'} accessibilityElementsHidden={tab !== 'journal'}
-          importantForAccessibility={tab === 'journal' ? 'auto' : 'no-hide-descendants'}>
+          pointerEvents={tab === 'journal' ? 'auto' : 'none'} aria-hidden={tab !== 'journal'}>
           <JournalScreen key={`${date ?? 'today'}:${journalVersion}`} snapshot={snapshot} repository={repository} onChanged={refresh} initialDate={date} onDraftStateChange={setDraftState} />
         </View>
         {tab === 'calendar' && <CalendarScreen snapshot={snapshot} saveEvents={async events => { await repository.updateSettings({ events }); await refresh(); }} onSelect={d => replaceDraft(() => { setDate(d); setJournalVersion(version => version + 1); setTab('journal'); })} />}
@@ -153,13 +123,14 @@ export default function App() {
       </View>
       <View accessibilityRole="tablist" style={shell.navigation}>{tabs.map(([key, label, icon]) => {
         const selected = key === 'more' ? moreSelected : tab === key;
-        return <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => setTab(key)}
+        return <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} onPress={() => setTab(key)}
           style={({ pressed }) => [shell.tab, selected && { backgroundColor: colors.accentSoft }, pressed && { opacity: 0.7 }]}>
           <Icon name={icon} size={23} color={selected ? colors.accent : colors.muted} />
           <Text maxFontSizeMultiplier={1.3} style={[shell.tabLabel, selected && { color: colors.accent, fontWeight: '700' }]}>{key === 'contraception' ? 'Contra­ception' : label}</Text>
         </Pressable>;
       })}</View>
     </PrivacyGate>}
+    <DialogHost />
   </SafeAreaView></SafeAreaProvider></ThemeContext.Provider>;
 }
 

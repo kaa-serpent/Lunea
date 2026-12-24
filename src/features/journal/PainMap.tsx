@@ -48,7 +48,7 @@ export function PainMap({ selected, disabled, toggle }: {
       {(rear ? back : front).map(([zone, x, y]) => {
         const checked = selected.includes(zone);
         return <Pressable key={zone} accessibilityRole="checkbox" accessibilityLabel={zone}
-          accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => toggle(zone)}
+          aria-checked={checked} aria-disabled={disabled} disabled={disabled} onPress={() => toggle(zone)}
           style={({ pressed }) => [map.target, { left: x - 24, top: y - 24, opacity: pressed || disabled ? 0.6 : 1 }]}>
           <View style={[map.pin, { backgroundColor: checked ? colors.accent : colors.paper, borderColor: colors.accent }]}>
             <Icon name={checked ? 'checkmark' : 'add'} size={18} color={checked ? colors.onAccent : colors.accent} />

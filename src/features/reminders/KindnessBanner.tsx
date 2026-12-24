@@ -1,18 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Pressable, Text } from 'react-native';
-import { addNotificationReceivedListener } from 'expo-notifications';
+import { Pressable, Text } from 'react-native';
 import { Icon, useTheme } from '../../ui';
 
 export function KindnessBanner() {
   const { colors, styles } = useTheme();
+  // TODO(lot G): fill the message when a kind word is due.
   const [message, setMessage] = useState('');
-  useEffect(() => {
-    const listener = addNotificationReceivedListener(({ request }) => {
-      if (AppState.currentState === 'active' && request.identifier.startsWith('lunea-kindness-'))
-        setMessage(request.content.body ?? '');
-    });
-    return () => listener.remove();
-  }, []);
   useEffect(() => {
     if (!message) return;
     const timer = setTimeout(() => setMessage(''), 10000);

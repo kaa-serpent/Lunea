@@ -1,13 +1,10 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { runInNewContext } from 'node:vm';
-import { dirname, join } from 'node:path';
+import sodium from 'libsodium-wrappers-sumo';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type DataSnapshot } from '../contracts';
 import { BackupError, createBackupCodec, type Sodium } from './codec';
 
-// Adapter exercises framing and validation only; native libsodium is verified on devices.
+// Fast adapter for framing and validation; one test below uses the real libsodium.
 const fake: Sodium = {
   randombytes_buf: n => randomBytes(n),
   crypto_pwhash: (_n, password, salt) => createHash('sha256').update(password).update(salt).digest(),
@@ -27,43 +24,13 @@ const fake: Sodium = {
 const snapshot: DataSnapshot = { schemaVersion: 1, entries: [{ id: 'one', date: '2024-02-29', symptoms: { pain: 0 }, notes: 'Donnée fictive 🌸', customValues: {}, createdAt: '2024-02-29T00:00:00.000Z', updatedAt: '2024-02-29T00:00:00.000Z' }], customFields: [], settings: DEFAULT_SETTINGS };
 const codec = createBackupCodec(fake);
 describe('sauvegarde portable', () => {
-  it('uses the installed native wrapper contract for UTF-8 authenticated headers', async () => {
-    const require = createRequire(import.meta.url);
-    const wrapperPath = join(dirname(require.resolve('react-native-libsodium/package.json')), 'lib/commonjs/lib.native.js');
-    const wrapperRequire = createRequire(wrapperPath);
-    const nativeExports: Record<string, unknown> = {};
-    const bytes = (buffer: ArrayBuffer) => new Uint8Array(buffer);
-    const arrayBuffer = (value: Uint8Array) => Uint8Array.from(value).buffer;
-    // Execute the installed JS wrapper, including its real argument guards and
-    // ArrayBuffer conversions. Only JSI cryptography is substituted; native
-    // Argon2id/XChaCha20-Poly1305 still require device verification.
-    runInNewContext(readFileSync(wrapperPath, 'utf8'), {
-      exports: nativeExports, ArrayBuffer, Uint8Array, console,
-      require: (name: string) => name === 'react-native'
-        ? { NativeModules: { Libsodium: { install() {} } } }
-        : wrapperRequire(name),
-      global: {
-        jsi_crypto_aead_xchacha20poly1305_ietf_encrypt: (message: ArrayBuffer, aad: string, nonce: ArrayBuffer, key: ArrayBuffer) =>
-          arrayBuffer(fake.crypto_aead_xchacha20poly1305_ietf_encrypt(bytes(message), aad, null, bytes(nonce), bytes(key))),
-        jsi_crypto_aead_xchacha20poly1305_ietf_decrypt: (cipher: ArrayBuffer, aad: string, nonce: ArrayBuffer, key: ArrayBuffer) =>
-          arrayBuffer(fake.crypto_aead_xchacha20poly1305_ietf_decrypt(null, bytes(cipher), aad, bytes(nonce), bytes(key))),
-      },
-    });
-    const nativeCodec = createBackupCodec({
-      ...fake,
-      // Native sodium returns plain Uint8Array values, unlike Node's pooled
-      // Buffer subclasses whose slice() preserves the larger backing buffer.
-      randombytes_buf: length => Uint8Array.from(fake.randombytes_buf(length)),
-      crypto_pwhash: (...args) => Uint8Array.from(fake.crypto_pwhash(...args)),
-      from_base64: (...args) => Uint8Array.from(fake.from_base64(...args)),
-      crypto_aead_xchacha20poly1305_ietf_encrypt: nativeExports.crypto_aead_xchacha20poly1305_ietf_encrypt as Sodium['crypto_aead_xchacha20poly1305_ietf_encrypt'],
-      crypto_aead_xchacha20poly1305_ietf_decrypt: nativeExports.crypto_aead_xchacha20poly1305_ietf_decrypt as Sodium['crypto_aead_xchacha20poly1305_ietf_decrypt'],
-    });
-    const encrypted = await nativeCodec.exportSnapshot(snapshot, 'phrase café longue');
-    expect(await nativeCodec.decryptBackup(encrypted, 'phrase cafe\u0301 longue')).toEqual(snapshot);
-    expect(await codec.decryptBackup(encrypted, 'phrase café longue')).toEqual(snapshot);
-    await expect(nativeCodec.decryptBackup(encrypted, 'phrase incorrecte')).rejects.toMatchObject({ code: 'authentication' });
-  });
+  it('chiffre et relit avec le véritable libsodium (Argon2id et XChaCha20-Poly1305)', async () => {
+    const real = createBackupCodec(sodium as unknown as Sodium);
+    const encrypted = await real.exportSnapshot(snapshot, 'phrase café longue');
+    expect(encrypted).not.toContain('Donnée fictive');
+    expect(await real.decryptBackup(encrypted, 'phrase cafe\u0301 longue')).toEqual(snapshot);
+    await expect(real.decryptBackup(encrypted, 'phrase incorrecte')).rejects.toMatchObject({ code: 'authentication' });
+  }, 20000);
   it('round-trips normalized passphrases and civil dates without exposing notes', async () => {
     const encrypted = await codec.exportSnapshot(snapshot, 'phrase café longue');
     expect(encrypted).not.toContain('Donnée fictive');

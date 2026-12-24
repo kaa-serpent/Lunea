@@ -8,3 +8,5 @@ coverage/
 *.jks
 *.keystore
 .env*
+test-results/
+playwright-report/

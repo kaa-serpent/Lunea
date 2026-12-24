@@ -1,5 +1,6 @@
-﻿import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Text, View } from 'react-native';
+import { showDialog } from '../../platform/dialog';
 import { isCivilDate, localToday, type PortableSettings, type RepositorySnapshot } from '../../contracts';
 import { Button, Card, Choice, Input, useTheme } from '../../ui';
 import type { Routine } from '../../contracts';
@@ -30,20 +31,20 @@ export function AlertSettings({ snapshot, save, busy }: {
     const next = { ...alerts };
     if (!enable) delete next[key];
     else {
-      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hour)) return Alert.alert('Heure attendue au format HH:MM');
+      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hour)) return showDialog('Heure attendue au format HH:MM');
       if (key === 'appointment') {
-        if (!isCivilDate(day)) return Alert.alert('Date invalide');
+        if (!isCivilDate(day)) return showDialog('Date invalide');
         next[key] = day + 'T' + hour;
         if (!planReminders({ ...settings, alerts: next }, entries).some(item => item.key === key))
-          return Alert.alert('Choisissez une date et une heure futures valides.');
+          return showDialog('Choisissez une date et une heure futures valides.');
       } else next[key] = hour;
     }
     save({ alerts: next }, enable);
   }
   function addRoutine(kind: Routine['kind']) {
-    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hour)) return Alert.alert('Heure attendue au format HH:MM');
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(hour)) return showDialog('Heure attendue au format HH:MM');
     if (alerts[kind] === hour || routines.some(r => r.kind === kind && r.time === hour && r.weekdays.some(day => weekdays.includes(day))))
-      return Alert.alert('Un rappel existe déjà à cette heure pour au moins un des jours choisis.');
+      return showDialog('Un rappel existe déjà à cette heure pour au moins un des jours choisis.');
     save({ routines: [...routines, { kind, time: hour, weekdays }] }, true);
   }
   return <Card>

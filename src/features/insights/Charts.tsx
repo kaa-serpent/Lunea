@@ -1,7 +1,7 @@
 ﻿import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, daysBetween, type JournalEntry, type Symptom } from '../../contracts';
-import { Icon, intensityLabels, useTheme, type Theme } from '../../ui';
+import { Icon, intensityLabels, pressedState, useTheme, type Theme } from '../../ui';
 import { phaseFrequency, type completedPeriods } from './analysis';
 import { phaseColors, phaseNames, phaseTints } from './ringGeometry';
 
@@ -21,7 +21,7 @@ function Selection({ unit, offset, limit, select, children }: {
   function arrow(older: boolean) {
     const next = offset + (older ? 1 : -1);
     const disabled = next < 0 || next > limit;
-    return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
+    return <Pressable accessibilityRole="button" disabled={disabled} aria-disabled={disabled}
       accessibilityLabel={unit + (older ? ' précédent' : ' suivant')} onPress={() => select(next)}
       style={({ pressed }) => [chart.arrow, disabled && { opacity: 0.3 }, pressed && { backgroundColor: colors.accentSoft }]}>
       <Icon name={older ? 'chevron-back' : 'chevron-forward'} size={21} color={colors.accent} />
@@ -91,7 +91,7 @@ export function CycleBars({ data, duration }: { data: { start: string; length: n
         const active = item === cycle;
         const missing = !!item.missingFlowDays;
         const fill = missing ? colors.muted : active ? colors.accent : phaseColors[0] + '80';
-        return <Pressable key={item.start} accessibilityRole="button" accessibilityState={{ selected: active }}
+        return <Pressable key={item.start} accessibilityRole="button" {...pressedState(active)}
           accessibilityLabel={`${periods ? 'Règles' : 'Cycle'} du ${fullDate(item.start)}, ${daysLabel(item.length)}${missing ? ', flux incomplet' : ''}`}
           onPress={() => setOffset(last - start - index)}
           style={({ pressed }) => [chart.column, active && chart.activeColumn, pressed && { opacity: 0.7 }]}>

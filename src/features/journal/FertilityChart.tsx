@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { localToday, type RepositorySnapshot } from '../../contracts';
-import { Card, Icon, useTheme } from '../../ui';
+import { Card, Icon, pressedState, useTheme } from '../../ui';
 import { fertilityPages, temperatureScale, type FertilityDay } from './fertility';
 
 const shortDate = (date: string) => date.slice(5).split('-').reverse().join('/');
@@ -19,7 +19,7 @@ function TemperaturePlot({ days, selected }: { days: FertilityDay[]; selected: n
   const y = (value: number) => (scale.max - value) * graphHeight / (scale.max - scale.min) + 10;
 
   // The text list below provides the exact value and date of every point.
-  return <View style={chart.plot} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+  return <View style={chart.plot} aria-hidden>
     <View style={chart.axis}>
       <Text style={styles.muted}>{degrees(scale.max)}</Text>
       <Text style={styles.muted}>°C</Text>
@@ -72,7 +72,7 @@ export function FertilityChart({ snapshot }: { snapshot: RepositorySnapshot }) {
   const navigate = (older: boolean) => {
     const next = page + (older ? 1 : -1);
     const disabled = next < 0 || next >= pages.length;
-    return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }}
+    return <Pressable accessibilityRole="button" disabled={disabled} aria-disabled={disabled}
       accessibilityLabel={older ? 'Période précédente avec observations' : 'Période suivante avec observations'}
       style={({ pressed }) => [chart.arrow, { opacity: disabled ? 0.3 : pressed ? 0.6 : 1 }]}
       onPress={() => { setOffset(next); setSelection(''); }}>
@@ -95,7 +95,7 @@ export function FertilityChart({ snapshot }: { snapshot: RepositorySnapshot }) {
       {readings.map(day => {
         const selected = day === active;
         const temperature = day.temperature === undefined ? '—' : degrees(day.temperature) + ' °C';
-        return <Pressable key={day.date} accessibilityRole="button" accessibilityState={{ selected }}
+        return <Pressable key={day.date} accessibilityRole="button" {...pressedState(selected)}
           accessibilityLabel={`${fullDate(day.date)}, température ${day.temperature === undefined ? 'non renseignée' : temperature}, test LH ${day.lh ?? 'non renseigné'}, glaire cervicale ${day.mucus ?? 'non renseignée'}`}
           onPress={() => setSelection(day.date)}
           style={({ pressed }) => [chart.reading, { backgroundColor: selected ? colors.accentSoft : colors.paper, opacity: pressed ? 0.65 : 1 }]}>

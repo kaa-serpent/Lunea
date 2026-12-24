@@ -69,7 +69,7 @@ export function CycleRing({ analysis, entries, today, detailed = false }: {
     const color = phaseInks[index];
     const expanded = name === selected;
     const days = segments?.[index].days;
-    return <Pressable key={name} accessibilityRole="button" accessibilityState={{ expanded }}
+    return <Pressable key={name} accessibilityRole="button" aria-expanded={expanded}
       onPress={() => setSelected(expanded ? null : name)} style={[ring.phase, fontScale > 1.3 && { width: '100%' }, { backgroundColor: phaseTints[index], borderColor: expanded ? color : 'transparent' }]}>
       <View style={[ring.swatch, { backgroundColor: phaseColors[index] }]} />
       <Text style={{ color, fontSize: 14, fontWeight: expanded ? '800' : '600', flexShrink: 1 }}>
@@ -91,7 +91,7 @@ export function CycleRing({ analysis, entries, today, detailed = false }: {
             {segment.estimated ? '≈' : ''}{segment.date.slice(5).split('-').reverse().join('/')}
           </Text>
           {segment.fraction * Math.PI * size * 0.875 >= (segment.days < 10 ? 18 : 32) &&
-            <Text accessible={false} importantForAccessibility="no" maxFontSizeMultiplier={1.05}
+            <Text accessible={false} maxFontSizeMultiplier={1.05}
               style={[ring.duration, { left: size / 2 + mid.x - 20, top: size / 2 + mid.y - 9, color: i === 0 ? 'white' : '#302337' }]}>
               {segment.days} j
             </Text>}

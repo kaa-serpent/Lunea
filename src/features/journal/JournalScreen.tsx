@@ -1,6 +1,6 @@
-﻿import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import * as Crypto from 'expo-crypto';
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { showDialog } from '../../platform/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef } from 'react';
 import { CustomField, Flow, JournalEntry, JournalRepository, RepositorySnapshot, Symptom, addDays, isCivilDate, localToday } from '../../contracts';
@@ -9,7 +9,7 @@ import { DailyGuide } from '../insights/DailyGuide';
 import { HealthPanel } from './HealthPanel';
 import { matchesMeasure, measureId, measureKeys, prepareObservations } from './health';
 import { analyzeCycles } from '../insights/analysis';
-import { Button, Card, Icon, Choice, Input, symptomLabels as labels, intensityLabels, useTheme, type Theme } from '../../ui';
+import { Button, Card, Icon, Choice, Input, symptomLabels as labels, intensityLabels, pressedState, useTheme, type Theme } from '../../ui';
 
 const flowLabels: Record<Flow, string> = { none: 'Absent', light: 'Léger', medium: 'Moyen', heavy: 'Abondant' };
 
@@ -17,7 +17,7 @@ function SectionToggle({ title, summary, expanded, onPress }: { title: string; s
   const theme = useTheme();
   const { styles } = theme;
   const local = React.useMemo(() => makeStyles(theme), [theme]);
-  return <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onPress} style={({ pressed }) => [local.sectionToggle, pressed && { opacity: 0.65 }]}>
+  return <Pressable accessibilityRole="button" aria-expanded={expanded} onPress={onPress} style={({ pressed }) => [local.sectionToggle, pressed && { opacity: 0.65 }]}>
     <View style={{ flex: 1, gap: 4 }}><Text accessibilityRole="header" style={styles.subtitle}>{title}</Text><Text style={styles.muted}>{summary}</Text></View>
     <Text style={local.toggleLabel}>{expanded ? '−' : '+'}</Text>
   </Pressable>;
@@ -68,7 +68,7 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
     if (!isCivilDate(next)) { setError('Choisissez une date valide au format AAAA-MM-JJ.'); return; }
     if (next === date) { setEditingDate(false); return; }
     const apply = () => { setDate(next); setDateInput(next); setDraft(snapshot.entries.find(e => e.date === next) ?? {}); setError(''); setDirty(false); setEditingDate(false); };
-    if (dirty) Alert.alert('Changer de journée ?', 'Les modifications de cette journée ne sont pas encore enregistrées.', [{ text: 'Rester', style: 'cancel' }, { text: 'Changer sans enregistrer', style: 'destructive', onPress: apply }]);
+    if (dirty) showDialog('Changer de journée ?', 'Les modifications de cette journée ne sont pas encore enregistrées.', [{ text: 'Rester', style: 'cancel' }, { text: 'Changer sans enregistrer', style: 'destructive', onPress: apply }]);
     else apply();
   }
   function moveDate(offset: number) {
@@ -95,9 +95,9 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
       const now = new Date().toISOString();
       const old = snapshot.entries.find(e => e.date === date);
       const { customValues, newFields } = prepareObservations(draft.customValues ?? {}, snapshot.customFields, now);
-      await repository.saveEntry({ id: old?.id ?? Crypto.randomUUID(), date, symptoms: {}, notes: '', ...draft, customValues, createdAt: old?.createdAt ?? now, updatedAt: now }, newFields);
+      await repository.saveEntry({ id: old?.id ?? crypto.randomUUID(), date, symptoms: {}, notes: '', ...draft, customValues, createdAt: old?.createdAt ?? now, updatedAt: now }, newFields);
       await onChanged(); setDirty(false);
-      Alert.alert('Journal enregistré', 'Votre saisie a été enregistrée sur cet appareil.');
+      showDialog('Journal enregistré', 'Votre saisie a été enregistrée sur cet appareil.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
     finally { setBusy(false); }
   }
@@ -106,13 +106,13 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
     setBusy(true); setError('');
     try {
       const now = new Date().toISOString();
-      await repository.upsertField({ id: Crypto.randomUUID(), label: fieldLabel.trim(), type: fieldType, archived: false, createdAt: now, updatedAt: now });
+      await repository.upsertField({ id: crypto.randomUUID(), label: fieldLabel.trim(), type: fieldType, archived: false, createdAt: now, updatedAt: now });
       setFieldLabel(''); await onChanged(); setShowFieldCreator(false);
     } catch (e) { setError(String(e)); }
     finally { setBusy(false); }
   }
   function deleteDay() {
-    Alert.alert('Supprimer la journée ?', date, [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => {
+    showDialog('Supprimer la journée ?', date, [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => {
       if (!existing) return;
       setBusy(true); setError('');
       void repository.deleteEntry(existing.id).then(onChanged).then(() => { setDraft({}); setDirty(false); }).catch(e => setError(String(e))).finally(() => setBusy(false));
@@ -128,7 +128,7 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
           <Pressable accessibilityRole="button" accessibilityLabel="Jour précédent" disabled={busy} style={local.arrow} onPress={() => moveDate(-1)}>
             <Icon name="chevron-back" size={23} color={colors.accent} />
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Choisir une date. ${displayDate}`} accessibilityState={{ disabled: busy, expanded: editingDate }} disabled={busy}
+          <Pressable accessibilityRole="button" accessibilityLabel={`Choisir une date. ${displayDate}`} aria-disabled={busy} aria-expanded={editingDate} disabled={busy}
             style={local.date} onPress={() => { setDateInput(date); setEditingDate(!editingDate); }}>
             <Text style={[styles.label, { flexShrink: 1, textAlign: 'center' }]}>{displayDate}</Text>
             <Icon name="chevron-down" size={16} color={colors.accent} />
@@ -156,7 +156,7 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
         </View>
         <View style={styles.row}>{(Object.keys(flowLabels) as Flow[]).map((value, i) => {
           const selected = draft.flow === value;
-          return <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected, disabled: busy }} disabled={busy}
+          return <Pressable key={value} accessibilityRole="button" {...pressedState(selected)} aria-disabled={busy} disabled={busy}
             onPress={() => changeDraft({ ...draft, flow: value })}
             style={({ pressed }) => [local.level, selected && local.selected, pressed && { opacity: 0.65 }]}>
             <View style={{ height: 32, justifyContent: 'center' }}><Icon name={i ? 'water' : 'water-outline'} size={18 + i * 4}

@@ -8,6 +8,9 @@ import type { Symptom } from './contracts';
 export const symptomLabels: Record<Symptom, string> = { pain: 'Douleur', headache: 'Mal de tête', fatigue: 'Fatigue', bloating: 'Ballonnements', mood: 'Inconfort émotionnel' };
 export const intensityLabels = ['Absent', 'Léger', 'Modéré', 'Fort'];
 
+/** React Native Web ignores accessibilityState; React Native has no type for aria-pressed. */
+export const pressedState = (pressed: boolean): object => ({ 'aria-pressed': pressed });
+
 const light = {
   onAccent: '#FFFFFF', danger: '#9A2340',
   background: '#FFFAFB', paper: '#FFFFFF', ink: '#302337', muted: '#746776',
@@ -18,7 +21,7 @@ export function Button({ title, onPress, disabled = false, variant = 'primary', 
   title: string; onPress: () => void; disabled?: boolean; variant?: 'primary' | 'secondary'; accessibilityLabel?: string;
 }) {
   const { colors, styles } = useTheme();
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} aria-disabled={disabled} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.button, variant === 'secondary' && styles.secondaryButton, pressed && { opacity: 0.75 }, disabled && { opacity: 0.45 }]}>
     <Text style={[styles.buttonText, variant === 'secondary' && { color: colors.accent }]}>{title}</Text>
   </Pressable>;
@@ -26,7 +29,7 @@ export function Button({ title, onPress, disabled = false, variant = 'primary', 
 
 export function Choice({ title, selected, onPress, disabled = false }: { title: string; selected: boolean; onPress: () => void; disabled?: boolean }) {
   const { styles } = useTheme();
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
+  return <Pressable accessibilityRole="button" {...pressedState(selected)} aria-disabled={disabled} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.choice, selected && styles.choiceSelected, pressed && { opacity: 0.75 }, disabled && { opacity: 0.45 }]}>
     <Text style={[styles.choiceText, selected && styles.choiceSelectedText]}>{title}</Text>
   </Pressable>;

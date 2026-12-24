@@ -57,7 +57,7 @@ export function CycleDayGrid({ entries, periods, symptom }: { entries: JournalEn
   return <View style={{ gap: 8 }}>
     <Text style={styles.label}>{symptomLabels[symptom]} selon le jour du cycle</Text>
     <Text accessibilityLiveRegion="polite" style={styles.text}>{summary}</Text>
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ gap: 4 }}>
+    <View aria-hidden style={{ gap: 4 }}>
       {Array.from({ length: 5 }, (_, week) => <View key={week} style={{ flexDirection: 'row', gap: 4 }}>
         {days.slice(week * 7, week * 7 + 7).map(({ day, recorded, present }) => {
           const ratio = recorded >= MIN_CYCLES ? present / recorded : null;

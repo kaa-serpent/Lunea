@@ -54,7 +54,7 @@ function Entry({ name, summary, children, sign }: { name: string; summary: strin
   const { styles, colors } = useTheme();
   const [open, toggle] = useState(false);
   return <Card>
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => toggle(!open)}
+    <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => toggle(!open)}
       style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

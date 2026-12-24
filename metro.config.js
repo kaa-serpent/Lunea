@@ -8,4 +8,8 @@ config.resolver.blockList = [
   /[/\\]\.build(?:[/\\]|$)/,
 ];
 
+// The ESM build of libsodium uses import.meta, a syntax error in Metro's classic script output.
+config.resolver.resolveRequest = (context, name, platform) =>
+  context.resolveRequest(/^libsodium(-wrappers)?-sumo$/.test(name) ? { ...context, isESMImport: false } : context, name, platform);
+
 module.exports = config;

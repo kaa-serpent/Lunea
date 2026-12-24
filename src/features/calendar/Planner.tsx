@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { showDialog } from '../../platform/dialog';
 import { addDays, isCivilDate, localToday, type CalendarEvent } from '../../contracts';
 import { Button, Card, Choice, Input, useTheme } from '../../ui';
 import { checkEvent, type annualPlan } from './planning';
@@ -34,13 +35,13 @@ function EventCheck({ plan, selected, events, saveEvents }: EventProps) {
     const title = name.trim();
     if (!title || !valid || busy) return;
     if (events.some(e => e.name === title && e.from === from && e.to === to))
-      return Alert.alert('Cet événement existe déjà.');
+      return showDialog('Cet événement existe déjà.');
     setBusy(true);
     try {
       await saveEvents([...events, { name: title, from, to }]);
       setName('');
-      Alert.alert('Événement enregistré');
-    } catch { Alert.alert('Impossible d’enregistrer cet événement.'); }
+      showDialog('Événement enregistré');
+    } catch { showDialog('Impossible d’enregistrer cet événement.'); }
     finally { setBusy(false); }
   }
   return <View style={{ gap: 12 }}>
@@ -76,12 +77,12 @@ export function Planner({ plan, selected, events, saveEvents }: EventProps) {
   const recent = lengths.slice(-3);
   const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
   const [busy, setBusy] = useState(false);
-  const remove = (event: CalendarEvent) => Alert.alert('Supprimer cet événement ?', event.name, [
+  const remove = (event: CalendarEvent) => showDialog('Supprimer cet événement ?', event.name, [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Supprimer', style: 'destructive', onPress: () => {
       setBusy(true);
       void saveEvents(events.filter(item => item !== event))
-        .catch(() => Alert.alert('Suppression impossible')).finally(() => setBusy(false));
+        .catch(() => showDialog('Suppression impossible')).finally(() => setBusy(false));
     } },
   ]);
   return <>
