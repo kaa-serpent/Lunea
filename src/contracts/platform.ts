@@ -10,6 +10,12 @@ export interface Vault {
   lock(): void;
   enableLock(phrase: string): Promise<void>;
   disableLock(phrase: string): Promise<void>;
+  /** Swaps the phrase and the data key at once: the journal is never stored unprotected. */
+  changePhrase(current: string, next: string): Promise<void>;
+  /** True only when the journal is unreadable and its previous generation is intact and can be decrypted now. */
+  canRecover(): Promise<boolean>;
+  /** Makes the previous generation the current one, losing the last save. Rejects without writing when canRecover() is false. */
+  recoverPrevious(): Promise<JournalRepository>;
   /** Destroys a journal whose phrase is lost. The interface asks for confirmation twice first. */
   eraseForgotten(): Promise<void>;
   /** Another tab changed the journal. Returns the unsubscribe function. */
