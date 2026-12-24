@@ -9,7 +9,7 @@ Application web installable, gratuite, locale, sans compte ni abonnement. Les mo
 Le travail se fait sur la branche `pwa`, selon [PLAN-PWA.md](../PLAN-PWA.md), qui tient l'avancement des lots. `main` contient encore l'application native. Rien n'est en ligne.
 
 - **Intégrés :** tous les lots de développement, A à G.
-- **En cours :** relecture indépendante et recette (lot H).
+- **Relecture indépendante :** faite, ses neuf remarques sont corrigées.
 - **Ensuite :** préproduction, essais sur de vrais téléphones.
 
 ## Où reprendre
@@ -30,6 +30,8 @@ Le travail se fait sur la branche `pwa`, selon [PLAN-PWA.md](../PLAN-PWA.md), qu
 - `src/features/reminders/plan.ts` calcule les prochaines échéances. La restauration garde les activations locales. Le prochain rappel prémenstruel exige une estimation et des récurrences documentées. Ne pas s’appuyer sur ces notifications comme seul moyen de suivre un traitement.
 - **Stockage** : `src/storage/vault.ts` gère les états et le verrou, `database.ts` les transactions IndexedDB. Ne jamais attendre un calcul cryptographique dans une transaction : elle se fermerait. Une lecture qui échoue est retentée une fois, une écriture jamais.
 - **Verrou et retour** : `src/features/privacy/useJournal.ts` suit l’état du coffre, `erased.ts` est le seul endroit qui efface ce qui est gardé hors du journal, et chaque écran ouvert déclare son retour avec `useBackStep` (`src/platform/back.ts`).
+- **Brouillon** : `src/features/journal/keptDraft.ts` garde la saisie en cours, chiffrée avec la clé du journal, et la rend à l’ouverture suivante. Une seule fenêtre à la fois garde le sien. Tout changement de clé ou effacement le supprime.
+- **Faire évoluer les données** : toute nouvelle valeur (thème, symptôme, type de rappel) doit augmenter `FORMAT` dans `src/storage/sealing.ts`. Une ancienne version refuse alors d’ouvrir le journal sans proposer de l’effacer.
 - **Limite connue** : deux fenêtres qui modifient en même temps les événements du calendrier peuvent s’écraser. Les journées, elles, sont protégées.
 - **Navigation privée** : WebKit n'y garde IndexedDB qu'en mémoire et peut perdre le journal en cours d'usage. Les essais utilisent donc un profil sur disque (`e2e/profile.ts`).
 - **Service worker** : `scripts/build-pwa.mjs` calcule l'empreinte de chaque fichier. Un serveur ou un intermédiaire qui modifie un fichier empêche l'installation hors ligne.

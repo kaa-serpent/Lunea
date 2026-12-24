@@ -216,7 +216,7 @@ export function importCsv(text: string, options: CsvImportOptions = {}): { snaps
     if (extras.length) notes = [notes, ...extras].filter(Boolean).join('\n');
     if (flow === undefined && spotting === undefined && !Object.keys(symptoms).length && !Object.keys(customValues).length && !notes) { report.skipped.empty++; continue; }
     seen.add(date);
-    entries.push({ id: makeId(), date, ...(flow ? { flow } : {}), ...(spotting !== undefined ? { spotting } : {}), symptoms, notes: notes.slice(0, 2000), customValues, createdAt: stamp, updatedAt: stamp });
+    entries.push({ id: makeId(), date, ...(flow ? { flow } : {}), ...(spotting !== undefined ? { spotting } : {}), symptoms, notes, customValues, createdAt: stamp, updatedAt: stamp });
   }
   if (assumedMedium) report.warnings.push(`${assumedMedium} jour${assumedMedium > 1 ? 's' : ''} de règles sans quantité importé${assumedMedium > 1 ? 's' : ''} avec un flux moyen.`);
   if (assumedFlow) report.warnings.push(`${assumedFlow} jour${assumedFlow > 1 ? 's' : ''} de règles indiqué${assumedFlow > 1 ? 's' : ''} par oui/vrai sans intensité : flux « moyen » supposé.`);

@@ -3,6 +3,7 @@ import { ActivityIndicator, StatusBar, useColorScheme, Image, Pressable, ScrollV
 import { DialogHost, showDialog } from './src/platform/dialog';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { JournalScreen } from './src/features/journal/JournalScreen';
+import { useToday } from './src/features/journal/useToday';
 import { CalendarScreen } from './src/features/calendar/CalendarScreen';
 import { BackupReminder } from './src/features/backup/BackupReminder';
 import { BackupScreen } from './src/features/backup/BackupScreen';
@@ -39,6 +40,10 @@ export default function App() {
   // A chosen backup file or a report being prepared survives the lock too: Android hides the page behind its file picker.
   const journal = useJournal({ busy: draftState.busy, keep: unsaved || tab === 'backup' || tab === 'report' });
   const { gate, content, visible, notice } = journal;
+  const today = useToday();
+  const [day, setDay] = useState(today);
+  // A new day starts on a new page; a draft in progress keeps its own date until it is saved or given up.
+  if (day !== today && !unsaved) { setDay(today); setDate(undefined); setJournalVersion(version => version + 1); }
   const saved = React.useMemo(() => content && { ...content.snapshot, settings: { ...content.snapshot.settings, lockEnabled: journal.protectedByPhrase } },
     [content, journal.protectedByPhrase]);
   const snapshot = React.useMemo(() => saved?.settings.periodFree
@@ -118,6 +123,7 @@ export default function App() {
         {(open || unsaved) && <View style={{ flex: 1, display: tab === 'journal' ? 'flex' : 'none' }}
           pointerEvents={tab === 'journal' ? 'auto' : 'none'} aria-hidden={tab !== 'journal'}>
           <JournalScreen key={`${date ?? 'today'}:${journalVersion}:${journal.erasures}`} snapshot={snapshot} repository={content.repository} onChanged={journal.refresh} initialDate={date} onDraftStateChange={setDraftState}
+            takeDraft={journal.takeDraft} previousDay={day !== today ? day : undefined}
             footer={<BackupReminder entries={snapshot.entries} onOpen={openBackup} />} />
         </View>}
         {open && tab === 'calendar' && <CalendarScreen snapshot={snapshot} saveEvents={async events => { await content.repository.updateSettings({ events }); await journal.refresh(); }} onSelect={d => replaceDraft(() => { setDate(d); setJournalVersion(version => version + 1); setTab('journal'); })} />}

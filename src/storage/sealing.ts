@@ -51,8 +51,24 @@ export async function seal({ keyId, key }: DataKey, revision: number, data: Data
 export async function unseal({ keyId, key }: DataKey, state: SealedState): Promise<DataSnapshot> {
   const algorithm = aes(state.iv, stateContext(state.keyId, state.revision)), api = subtle();
   if (state.keyId !== keyId) throw new StorageError('unreadable');
-  try { return validateSnapshot(JSON.parse(new TextDecoder().decode(await api.decrypt(algorithm, key, state.cipher as BufferSource)))); }
+  let data: ArrayBuffer;
+  try { data = await api.decrypt(algorithm, key, state.cipher as BufferSource); }
   catch { throw new StorageError('unreadable'); }
+  // Authentic, hence undamaged: this version does not know a value that a later one wrote. Never offer to erase it.
+  try { return validateSnapshot(JSON.parse(new TextDecoder().decode(data))); }
+  catch { throw new StorageError('newer'); }
+}
+
+export interface SealedDraft { format: 1; keyId: string; iv: Uint8Array; cipher: Uint8Array }
+const draftContext = (keyId: string) => ['lunea-brouillon', FORMAT, keyId];
+export async function sealDraft({ keyId, key }: DataKey, text: string): Promise<SealedDraft> {
+  const iv = random(12), cipher = await subtle().encrypt(aes(iv, draftContext(keyId)), key, utf8(text));
+  return { format: FORMAT, keyId, iv, cipher: new Uint8Array(cipher) };
+}
+export async function unsealDraft({ keyId, key }: DataKey, value: unknown): Promise<string> {
+  const draft = known(value);
+  if (draft.keyId !== keyId || !bytes(draft.iv, 12) || !bytes(draft.cipher)) throw new StorageError('unreadable');
+  return new TextDecoder().decode(await subtle().decrypt(aes(draft.iv, draftContext(keyId)), key, draft.cipher as BufferSource));
 }
 
 export async function createFreeRing(): Promise<FreeRing> {

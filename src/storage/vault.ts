@@ -1,10 +1,10 @@
 import type { DataSnapshot, JournalRepository } from '../contracts';
 import type { Vault, VaultState } from '../contracts/platform';
-import { readStored, writeStored, type Change, type Stored } from './database';
+import { deleteDraft, readStored, writeDraft, writeStored, type Change, type Stored } from './database';
 import { StorageError, storageError } from './errors';
 import type { DerivePhraseKey } from './kdf';
 import { createRepository, emptySnapshot, type StateStore } from './repository';
-import { createFreeRing, createPhraseRing, openPhraseRing, parseRing, parseState, seal, unseal, type DataKey, type Ring } from './sealing';
+import { createFreeRing, createPhraseRing, openPhraseRing, parseRing, parseState, seal, sealDraft, unseal, unsealDraft, type DataKey, type Ring } from './sealing';
 
 const MIN_PHRASE = 8;
 
@@ -233,6 +233,28 @@ export function createVault({ derive, name = 'lunea', wait = 10_000 }: VaultOpti
       if (current === 'open') throw new StorageError('conflict', 'Le journal est accessible. Utilisez « Effacer toutes les données » dans les réglages.');
       if (current !== 'empty') await wipe(await load(), emptySnapshot(), epoch);
     }),
+    draftWriter() {
+      const held = session;
+      return async text => {
+        // A first draft needs a key: the journal starts empty, as after a first save.
+        if ((await load()).empty) await exclusive(async () => {
+          const stored = await load();
+          if (!stored.empty) return;
+          const ring = await createFreeRing();
+          await commit(stored, { ring, current: await seal(ring, 1, emptySnapshot()) }, epoch);
+        });
+        const ring = parseRing((await load()).ring), key = ring.kind === 'free' ? ring : held;
+        if (key?.keyId !== ring.keyId) throw new StorageError('locked');
+        await writeDraft(name, wait, key.keyId, await sealDraft(key, text));
+      };
+    },
+    async readDraft() {
+      const stored = await load();
+      if (stored.empty || stored.draft === undefined) return null;
+      const key = keyOf(parseRing(stored.ring));
+      try { return await unsealDraft(key, stored.draft); } catch { return null; }
+    },
+    discardDraft: () => deleteDraft(name, wait),
     onExternalChange(listener) {
       const source = channel(), notify = () => listener();
       source?.addEventListener('message', notify);

@@ -18,7 +18,8 @@ Document destiné à un agent orchestrateur et à son équipe. Rédigé le 24 d�
 | Lot | État |
 | --- | --- |
 | A à G : développement et hébergement | Intégrés dans `pwa` |
-| H Recette et documentation, revue indépendante | En cours |
+| H Revue indépendante | Faite, remarques corrigées |
+| H Recette sur téléphones | À faire après la préproduction |
 | Préproduction (G3), essais sur téléphones, production (G4) | À faire, accord explicite requis |
 
 ## 1. Objectif

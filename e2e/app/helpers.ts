@@ -25,7 +25,10 @@ export async function open(page: Page) {
   await page.goto('/app/');
   await expect(tab(page, 'Journal')).toBeVisible();
 }
-export const write = (page: Page, text: string) => notes(page).fill(text);
+export async function write(page: Page, text: string) {
+  await notes(page).fill(text);
+  await expect(notes(page)).toHaveValue(text);
+}
 /** Number of history entries the app has added. */
 export const depth = (page: Page) => page.evaluate(() => (history.state as { lunea?: number } | null)?.lunea ?? 0);
 export async function save(page: Page, text: string) {

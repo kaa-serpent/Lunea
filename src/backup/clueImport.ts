@@ -80,7 +80,7 @@ export function importClue(source: string, opts: CsvImportOptions = {}): { snaps
     if (painFree && symptoms.pain === undefined) symptoms.pain = 0;
     const notes = Object.entries(lines).map(([k, v]) => `${k} : ${[...new Set(v)].join(', ')}`).join('\n');
     if (flow === undefined && spotting === undefined && !Object.keys(symptoms).length && !Object.keys(customValues).length && !notes) { report.skipped.empty++; continue; }
-    entries.push({ id: makeId(), date, ...(flow ? { flow } : {}), ...(spotting && !flow ? { spotting } : {}), symptoms, notes: notes.slice(0, 2000), customValues, createdAt: stamp, updatedAt: stamp });
+    entries.push({ id: makeId(), date, ...(flow ? { flow } : {}), ...(spotting && !flow ? { spotting } : {}), symptoms, notes, customValues, createdAt: stamp, updatedAt: stamp });
   }
   report.ignoredColumns = [...ignored].sort();
   report.warnings.push('Format Clue lu d’après la structure connue du fichier measurement.json, sans garantie : vérifiez l’aperçu. Clue n’enregistre pas d’intensité pour la douleur et la fatigue, importées comme « léger ». Les cycles exclus, la contraception et la vie sexuelle ne sont pas importés.');

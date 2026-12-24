@@ -29,6 +29,8 @@ Le journal est enregistré automatiquement dans le stockage du navigateur, **sur
 
 Lunea se met à jour depuis le site. Quand une version est prête, un bandeau propose **Mettre à jour**. Enregistrez d'abord votre saisie, car la page se recharge. Le journal est conservé.
 
+Si le téléphone ferme Lunea pendant une saisie, elle est retrouvée à l'ouverture suivante, à enregistrer. Une saisie faite dans la dernière demi-seconde peut manquer.
+
 ## Changer de téléphone
 
 1. Sur l'ancien téléphone, exportez une sauvegarde `.lunea`.

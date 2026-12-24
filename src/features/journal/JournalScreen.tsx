@@ -12,6 +12,7 @@ import { analyzeCycles } from '../insights/analysis';
 import { messageOf } from '../privacy/messages';
 import { alone } from './alone';
 import { differences, sameVersion } from './draft';
+import { discardDraft, keepDraft, type KeptDraft } from './keptDraft';
 import { Button, Card, Icon, Choice, Input, symptomLabels as labels, intensityLabels, pressedState, useTheme, type Theme } from '../../ui';
 
 const flowLabels: Record<Flow, string> = { none: 'Absent', light: 'Léger', medium: 'Moyen', heavy: 'Abondant' };
@@ -33,18 +34,24 @@ function parseNumberText(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function JournalScreen({ snapshot, repository, onChanged, initialDate, onDraftStateChange, footer }: { footer?: React.ReactNode; snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void>; initialDate?: string; onDraftStateChange?: (state: { dirty: boolean; busy: boolean }) => void }) {
+export function JournalScreen({ snapshot, repository, onChanged, initialDate, onDraftStateChange, footer, takeDraft, previousDay }: { footer?: React.ReactNode;
+  /** Hands over, once, the draft found at opening. */
+  takeDraft?: () => KeptDraft | null;
+  /** Set when midnight passed during a draft: the day that was current when it started. */
+  previousDay?: string; snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void>; initialDate?: string; onDraftStateChange?: (state: { dirty: boolean; busy: boolean }) => void }) {
   const theme = useTheme();
   const { colors, styles } = theme;
   const local = React.useMemo(() => makeStyles(theme), [theme]);
-  const [date, setDate] = useState(initialDate ?? localToday());
-  const [dateInput, setDateInput] = useState(initialDate ?? localToday());
-  const [draft, setDraft] = useState<Partial<JournalEntry>>(snapshot.entries.find(e => e.date === (initialDate ?? localToday())) ?? {});
+  const [found] = useState(() => takeDraft?.() ?? null);
+  const [date, setDate] = useState(found?.date ?? initialDate ?? localToday());
+  const [dateInput, setDateInput] = useState(date);
+  const [draft, setDraft] = useState<Partial<JournalEntry>>(() => found?.draft ?? snapshot.entries.find(e => e.date === date) ?? {});
   /** Version of the day the draft started from. */
-  const [base, setBase] = useState<JournalEntry | undefined>(() => snapshot.entries.find(e => e.date === date));
+  const [base, setBase] = useState<Pick<JournalEntry, 'id' | 'updatedAt'> | undefined>(() => found ? found.base : snapshot.entries.find(e => e.date === date));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(!!found);
+  const [restored, setRestored] = useState(!!found);
   const keyboardHost = useRef<View>(null);
   const insets = useSafeAreaInsets();
   const [keyboardOffset, setKeyboardOffset] = useState(0);
@@ -57,8 +64,23 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
   const [showFields, setShowFields] = useState(false);
   const [showFieldCreator, setShowFieldCreator] = useState(false);
   const [fieldLabel, setFieldLabel] = useState('');
-  const [numberText, setNumberText] = useState<Record<string, string>>({});
+  const [numberText, setNumberText] = useState<Record<string, string>>(found?.numberText ?? {});
   const [fieldType, setFieldType] = useState<CustomField['type']>('text');
+  const keep = useRef<() => void>(() => undefined);
+  keep.current = () => { if (dirty) keepDraft({ date, base: base && { id: base.id, updatedAt: base.updatedAt }, draft, numberText }); };
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = setTimeout(() => keep.current(), 400);
+    return () => clearTimeout(timer);
+  }, [dirty, date, base, draft, numberText]);
+  useEffect(() => {
+    if (!dirty) return;
+    const hide = () => { if (document.visibilityState === 'hidden') keep.current(); };
+    // Captured on the window, to come before the lock, which listens on the document.
+    window.addEventListener('visibilitychange', hide, true);
+    // Saved, given up or replaced. A page closed by the phone never gets here.
+    return () => { window.removeEventListener('visibilitychange', hide, true); discardDraft(); };
+  }, [dirty]);
   const existing = snapshot.entries.find(e => e.date === date);
   const conflict = dirty && !busy && !sameVersion(base, existing);
   // Without a draft to protect, simply follow what is saved. Only on a new reading: after a save that could not be read again, the previous one is stale.
@@ -71,7 +93,7 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
   const analysis = React.useMemo(() => analyzeCycles(snapshot.entries.filter(entry => entry.date <= today), snapshot.settings.predictionsPaused), [snapshot, today]);
   const displayDate = new Date(`${date}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-  function adopt(entry: JournalEntry | undefined) { setBase(entry); setDraft(entry ?? {}); setNumberText({}); setError(''); setDirty(false); }
+  function adopt(entry: JournalEntry | undefined) { setBase(entry); setDraft(entry ?? {}); setNumberText({}); setError(''); setDirty(false); setRestored(false); }
   function changeDraft(next: Partial<JournalEntry>) { if (busy) return; setDraft(next); setDirty(true); }
   function chooseDate(next: string) {
     if (busy) return;
@@ -109,7 +131,7 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
         const { customValues, newFields } = prepareObservations(draft.customValues ?? {}, current.customFields, now);
         const entry: JournalEntry = { symptoms: {}, notes: '', ...draft, id: old?.id ?? crypto.randomUUID(), date, customValues, createdAt: old?.createdAt ?? now, updatedAt: now };
         await repository.saveEntry(entry, newFields);
-        setBase(entry); setDraft(entry); setDirty(false);
+        setBase(entry); setDraft(entry); setDirty(false); setRestored(false);
         return true;
       });
       await onChanged();
@@ -233,6 +255,9 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
     </ScrollView>
     <View style={local.footer}>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+      {dirty && !conflict && (restored || previousDay === date) && <Text role="status" style={styles.muted}>{restored
+        ? `Saisie non enregistrée retrouvée pour le ${displayDate}. Vérifiez-la, puis enregistrez-la.`
+        : `Le jour a changé : cette saisie concerne le ${displayDate}.`}</Text>}
       {conflict ? <>
         <View role="alert" style={{ gap: 4 }}>
           <Text style={styles.label}>{existing ? 'Cette journée a changé dans une autre fenêtre' : 'Cette journée a été supprimée dans une autre fenêtre'}</Text>

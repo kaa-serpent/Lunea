@@ -4,6 +4,7 @@ import type { JournalRepository, RepositorySnapshot } from '../../contracts';
 import { clearDialogs, showDialog } from '../../platform/dialog';
 import { StorageError, vault } from '../../storage';
 import { createVault } from '../../storage/vault';
+import { readKeptDraft, type KeptDraft } from '../journal/keptDraft';
 import { suspendReminders, syncReminders } from '../reminders';
 import { clearReport } from '../report/print';
 import { relockDelay, relockDue } from './device';
@@ -33,6 +34,8 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
   live.current.busy = busy; live.current.keep = keep; live.current.shown = !!content;
   /** Raised by whatever makes a reading under way obsolete. */
   const turn = useRef(0);
+  /** Looked for once per page: later, any draft on the device is the one on screen. */
+  const found = useRef<{ searched: boolean; draft: KeptDraft | null }>({ searched: false, draft: null });
 
   const remind = async ({ settings, entries }: RepositorySnapshot) => {
     const locked = live.current.protectedByPhrase;
@@ -40,6 +43,9 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
     try { await syncReminders({ ...settings, lockEnabled: locked }, entries, { locked }); setNotice(null); }
     catch { setNotice({ text: 'Rappels indisponibles. Vérifiez les réglages.' }); }
   };
+  /** What must survive the lock keeps its screen, but not the journal behind it. */
+  const conceal = () => setContent(current => current && live.current.keep
+    ? { ...current, snapshot: { ...current.snapshot, entries: [], customFields: live.current.busy ? current.snapshot.customFields : [] } } : null);
   /** Asks the vault everything again. */
   const check = useCallback(async () => {
     // Still open for the save under way, but already locked for the person.
@@ -56,13 +62,15 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
         if (obsolete()) return;
         live.current.protectedByPhrase = true;
         suspendReminders();
-        if (!live.current.keep) setContent(null);
+        conceal();
         setGate({ step: 'locked' });
         return;
       }
       const repository = await vault.open(), snapshot = await repository.snapshot();
       const protectedByPhrase = await witness.state() === 'locked';
+      const draft = found.current.searched ? null : await readKeptDraft();
       if (obsolete()) return;
+      if (!found.current.searched) found.current = { searched: true, draft };
       live.current.protectedByPhrase = protectedByPhrase;
       setContent({ repository, snapshot }); setGate({ step: 'open' });
       await remind(snapshot);
@@ -95,7 +103,7 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
     if (live.current.busy) live.current.lockPending = true; else vault.lock();
     suspendReminders();
     clearDialogs();
-    if (!live.current.keep) setContent(null);
+    conceal();
     setGate({ step: 'locked' });
   }, []);
   const finishLock = () => { if (live.current.lockPending) { live.current.lockPending = false; vault.lock(); } };
@@ -153,6 +161,7 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
   return {
     gate, content, visible, notice, erasures, protectedByPhrase: live.current.protectedByPhrase,
     covered: discreet && covered, reveal: () => setCovered(false),
+    takeDraft: () => { const { draft } = found.current; found.current.draft = null; return draft; },
     check, refresh, unlock, recover, erased, eraseForgotten, retry,
   };
 }

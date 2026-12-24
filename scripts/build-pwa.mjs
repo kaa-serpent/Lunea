@@ -63,8 +63,10 @@ async function buildWorker() {
     entries.push([url, 'sha256-' + sha256(content, 'base64')]);
   }
   const source = await readFile(join(project, 'public/sw.js'), 'utf8'), reminders = await readFile(at('sw-reminders.js'));
+  // Installed apps replay the page with the headers it was stored with: new headers need a new version.
+  const headers = await readFile(join(project, 'deploy/image/entetes.conf'), 'utf8');
   const reminderHash = sha256(reminders, 'hex').slice(0, 16);
-  const version = sha256(source + reminderHash + JSON.stringify(entries), 'hex').slice(0, 16);
+  const version = sha256(source + reminderHash + headers + JSON.stringify(entries), 'hex').slice(0, 16);
   await writeFile(at('sw.js'), source.replace('__REMINDERS__', reminderHash).replace('__VERSION__', version)
     .replace('/* __FILES__ */', () => '\n' + entries.map(entry => '    ' + JSON.stringify(entry)).join(',\n') + '\n  '));
   console.log(`Service worker ${version} : ${entries.length} fichiers, ${(size / 1e6).toFixed(1)} Mo hors ligne.`);

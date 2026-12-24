@@ -125,6 +125,10 @@ if [ -e "$T/etat/production/versions/$A" ] || ! grep -q "$A" "$T/images-retirees
 if grep -qE "$B|$C|$P" "$T/images-retirees"; then rate 'image encore utile retirée'; fi
 reussit 'Même SHA : rien à faire' --deploy "$C" --production
 grep -q "$B" "$T/etat/production/precedente/version.env" || rate 'version précédente perdue'
+echo "$C" > "$T/malades"
+refuse 'Même SHA toujours malade : échec signalé' 'toujours malade' --deploy "$C" --production
+: > "$T/malades"; rm "$T/tourne-production"
+reussit 'Même SHA arrêté : remis en route' --deploy "$C" --production; tourne production "$C"
 reussit 'Contrôle accepté en service' --check --production
 touch "$T/clone/intrus"
 refuse 'Clone modifié refusé' 'contient des modifications' --check --production

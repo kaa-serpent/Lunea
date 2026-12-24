@@ -71,7 +71,7 @@ test('ne recharge pas une autre fenêtre ouverte', async ({ page, site }) => {
   await lookForUpdate(page);
   await page.getByRole('button', { name: 'Mettre à jour' }).click();
   await expect(page).toHaveTitle('Lunea N+1');
-  await expect(other.getByText('Lunea a été mise à jour dans une autre fenêtre')).toBeVisible();
+  await expect(other.getByText('La nouvelle version de Lunea attend un rechargement')).toBeVisible();
   expect(await marked(other)).toBe(true);
   await other.getByRole('button', { name: 'Mettre à jour' }).click();
   await expect(other).toHaveTitle('Lunea N+1');

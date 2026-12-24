@@ -123,7 +123,13 @@ deployer() {
   [[ -z $empreinte || $empreinte =~ ^sha256:[0-9a-f]{64}$ ]] || echec 'empreinte invalide'
   controler souple
   actuelle=$(cible actuelle)
-  if [ -n "$actuelle" ] && [ "$(lire "$actuelle" LUNEA_SHA)" = "$sha" ]; then dire 'Ce SHA est déjà en service.'; return 0; fi
+  if [ -n "$actuelle" ] && [ "$(lire "$actuelle" LUNEA_SHA)" = "$sha" ]; then
+    if verifier "$actuelle"; then dire 'Ce SHA est déjà en service.'; return 0; fi
+    dire 'Ce SHA est en service mais malade : nouvelle activation.'
+    trap '' HUP INT TERM PIPE
+    if activer "$actuelle" && verifier "$actuelle"; then dire "RÉPARÉ : $sha en $ENVIRONNEMENT"; return 0; fi
+    echec 'toujours malade après une nouvelle activation. Utiliser --rollback ou déployer un autre SHA.'
+  fi
 
   git -C "$CLONE" cat-file -e "$sha^{commit}" 2>/dev/null || echec 'SHA inconnu du dépôt'
   for branche in $BRANCHES; do

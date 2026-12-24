@@ -6,7 +6,7 @@ const text = (v: unknown): v is string => typeof v === 'string';
 const timestamp = (v: unknown) => text(v) && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(v) && Number.isFinite(Date.parse(v));
 const symptoms = new Set(['pain', 'headache', 'fatigue', 'bloating', 'mood']);
 const flows = new Set(['none', 'light', 'medium', 'heavy']);
-function validEntry(v: unknown): v is JournalEntry {
+export function validEntry(v: unknown): v is JournalEntry {
   if (!record(v) || !text(v.id) || !v.id || !isCivilDate(v.date) || !text(v.notes) || !timestamp(v.createdAt) || !timestamp(v.updatedAt) || !record(v.symptoms) || !record(v.customValues)) return false;
   if (v.flow !== undefined && (!text(v.flow) || !flows.has(v.flow))) return false;
   if (v.spotting !== undefined && typeof v.spotting !== 'boolean') return false;

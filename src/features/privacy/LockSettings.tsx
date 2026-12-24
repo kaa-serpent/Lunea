@@ -48,7 +48,7 @@ export function LockSettings({ enabled, busy, setBusy, onChanged, onBackup }: {
     <Text style={styles.text}>{enabled
       ? 'Le journal est chiffré avec votre phrase. Lunea la demande à chaque ouverture et ne la conserve pas.'
       : 'Sans phrase, une personne qui utilise ce navigateur peut ouvrir votre journal.'}</Text>
-    <Text style={styles.muted}>Ce que le verrouillage ne protège pas : le journal pendant qu’il est ouvert, les captures d’écran, un appareil surveillé par un logiciel espion et les fichiers que vous exportez. La date de votre dernière sauvegarde, l’apparence et les échéances de rappel restent lisibles dans le navigateur.</Text>
+    <Text style={styles.muted}>Ce que le verrouillage ne protège pas : le journal pendant qu’il est ouvert, une saisie en cours tant que Lunea n’est pas fermée, les captures d’écran, un appareil surveillé par un logiciel espion et les fichiers que vous exportez. La date de votre dernière sauvegarde, l’apparence et les échéances de rappel restent lisibles dans le navigateur.</Text>
     {!!message && <Text role="status" style={[styles.label, { color: colors.green }]}>{message}</Text>}
 
     {enabled && !panel && <>

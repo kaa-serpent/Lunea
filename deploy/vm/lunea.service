@@ -1,9 +1,9 @@
 # Modèle : deployer.sh en tire une unité distincte par environnement.
 [Unit]
 Description=Lunea, __ENVIRONNEMENT__
-Wants=network-online.target
+# Wants, pas Requires : une mise à jour automatique de Docker arrêterait Lunea sans la relancer.
+Wants=network-online.target docker.service
 After=network-online.target docker.service
-Requires=docker.service
 
 [Service]
 Type=oneshot

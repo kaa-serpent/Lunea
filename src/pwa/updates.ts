@@ -9,7 +9,7 @@ export type UpdateState = 'current' | 'available' | 'applying' | 'reload';
 
 const checkInterval = 60 * 60 * 1000;
 const listeners = new Set<() => void>();
-let state: UpdateState = 'current', registration: ServiceWorkerRegistration | undefined, lastCheck = 0, controlled = false;
+let state: UpdateState = 'current', registration: ServiceWorkerRegistration | undefined, lastCheck = 0, controlled = false, blocked = false;
 
 function set(next: UpdateState) {
   if (next === state) return;
@@ -44,7 +44,9 @@ export function startUpdates() {
   if (!('serviceWorker' in navigator)) return;
   controlled = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (state === 'applying') location.reload();
+    // Something typed since the tap: wait for it to be saved.
+    if (state === 'applying' && !blocked) location.reload();
+    else if (state === 'applying') set('reload');
     else if (controlled) set('reload');
     controlled = true;
   });
@@ -53,6 +55,7 @@ export function startUpdates() {
   void check();
 }
 
+export function blockReload(value: boolean) { blocked = value; }
 export const updateState = () => state;
 export function onUpdateState(listener: () => void) {
   listeners.add(listener);

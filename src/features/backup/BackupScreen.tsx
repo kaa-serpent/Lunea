@@ -4,6 +4,8 @@ import type { DataSnapshot, ImportPreview, JournalRepository, RepositorySnapshot
 import type { PickedFile } from '../../contracts/platform';
 import { decryptBackup, lastBackupDate, pickBackupFile, pickCsv, prepareBackup, recordBackup, saveBackup, type CsvImportReport, type PreparedBackup } from '../../backup';
 import { Button, Card, Input, useTheme } from '../../ui';
+import { StorageError } from '../../storage';
+import { messageOf } from '../privacy/messages';
 import { longDate } from './dates';
 import { StorageStatus } from './StorageStatus';
 
@@ -22,6 +24,7 @@ export function BackupScreen({ snapshot, repository, onChanged, onBusy }: { snap
   const [file, setFile] = useState<PickedFile | null>(null);
   const [filePhrase, setFilePhrase] = useState('');
   const [preview, setPreview] = useState<{ zone: Zone; data: ImportPreview; report?: CsvImportReport } | null>(null);
+  const [imported, setImported] = useState<{ snapshot: DataSnapshot; report: CsvImportReport } | null>(null);
   const [busy, setBusy] = useState<{ zone: Zone; text: string } | null>(null);
   const [message, setMessage] = useState<{ zone: Zone; text: string; error?: boolean } | null>(null);
 
@@ -65,8 +68,20 @@ export function BackupScreen({ snapshot, repository, onChanged, onBusy }: { snap
   });
   const importOther = () => void run('import', '', async () => {
     const read = await pickCsv();
-    if (read) { setFile(null); setPreview({ zone: 'import', data: await repository.previewImport(read.snapshot), report: read.report }); }
+    if (read) { setFile(null); setPreview(null); setImported(read); }
   });
+  // Android hides the page behind its file picker: the journal may be locked by now, and comes back with a new repository.
+  useEffect(() => {
+    if (!imported) return;
+    let current = true;
+    repository.previewImport(imported.snapshot).then(data => {
+      if (current) { setPreview({ zone: 'import', data, report: imported.report }); setImported(null); }
+    }, error => {
+      if (!current || (error instanceof StorageError && error.code === 'locked')) return;
+      setImported(null); setMessage({ zone: 'import', text: messageOf(error), error: true });
+    });
+    return () => { current = false; };
+  }, [imported, repository]);
   const apply = ({ zone, data }: { zone: Zone; data: ImportPreview }) => void run(zone, 'Enregistrement dans le journal…', async () => {
     const result = await repository.applyImport(data);
     setPreview(null);

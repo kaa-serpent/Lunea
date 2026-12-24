@@ -18,6 +18,11 @@ export interface Vault {
   recoverPrevious(): Promise<JournalRepository>;
   /** Destroys a journal whose phrase is lost. The interface asks for confirmation twice first. */
   eraseForgotten(): Promise<void>;
+  /** Seals an unsaved draft with the key in use when this is called, even if the journal locks before the write. */
+  draftWriter(): (text: string) => Promise<void>;
+  /** Null without a readable draft. Any change of key or erasure removes the draft. */
+  readDraft(): Promise<string | null>;
+  discardDraft(): Promise<void>;
   /** Another tab changed the journal. Returns the unsubscribe function. */
   onExternalChange(listener: () => void): () => void;
 }

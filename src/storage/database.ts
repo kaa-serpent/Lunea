@@ -1,11 +1,11 @@
 import { StorageError, storageError } from './errors';
 
 /**
- * One object store, three keys. Nothing here awaits anything but IndexedDB:
+ * One object store, four keys. Nothing here awaits anything but IndexedDB:
  * a transaction closes itself while WebCrypto works.
  */
 const VERSION = 1, STORE = 'coffre';
-const RING = 'trousseau', CURRENT = 'courant', PREVIOUS = 'precedent';
+const RING = 'trousseau', CURRENT = 'courant', PREVIOUS = 'precedent', DRAFT = 'brouillon';
 
 export interface Stored {
   /** True only when the store holds no key at all; a missing or undecodable value is not emptiness. */
@@ -13,6 +13,7 @@ export interface Stored {
   ring: unknown;
   current: unknown;
   previous: unknown;
+  draft: unknown;
 }
 export interface Change {
   /** Given when the key changes: every former key and generation is removed in the same transaction. */
@@ -76,8 +77,8 @@ export async function readStored(name: string, wait: number): Promise<Stored> {
 }
 function readOnce(name: string, wait: number): Promise<Stored> {
   return transact(name, wait, 'readonly', store => {
-    const keys = store.getAllKeys(), ring = store.get(RING), current = store.get(CURRENT), previous = store.get(PREVIOUS);
-    return () => ({ empty: keys.result.length === 0, ring: ring.result, current: current.result, previous: previous.result });
+    const keys = store.getAllKeys(), ring = store.get(RING), current = store.get(CURRENT), previous = store.get(PREVIOUS), draft = store.get(DRAFT);
+    return () => ({ empty: keys.result.length === 0, ring: ring.result, current: current.result, previous: previous.result, draft: draft.result });
   });
 }
 
@@ -100,3 +101,11 @@ export function writeStored(name: string, wait: number, expected: Stored, change
     return () => undefined;
   });
 }
+
+/** Written only under the key it was sealed with: a draft must not outlive a change of key or an erasure. */
+export const writeDraft = (name: string, wait: number, keyId: string, draft: object) => transact(name, wait, 'readwrite', store => {
+  const ring = store.get(RING);
+  ring.onsuccess = () => { if (ring.result?.keyId === keyId) store.put(draft, DRAFT); };
+  return () => undefined;
+});
+export const deleteDraft = (name: string, wait: number) => transact(name, wait, 'readwrite', store => { store.delete(DRAFT); return () => undefined; });

@@ -6,11 +6,11 @@ Lots A à G intégrés, données fictives uniquement. **Aucun essai sur un vrai 
 
 | Contrôle | Résultat |
 | --- | --- |
-| Tests unitaires | 166 réussis |
-| Parcours Playwright, Chromium (Pixel 7) et WebKit (iPhone 14) sur Mac | 189 réussis, 7 ignorés car propres à l'autre plateforme |
+| Tests unitaires | 170 réussis |
+| Parcours Playwright, Chromium (Pixel 7) et WebKit (iPhone 14) sur Mac | 201 réussis, 7 ignorés car propres à l'autre plateforme |
 | Mêmes parcours dans GitHub Actions (Linux) | Réussis, sauf la fermeture brutale d'une page figée, non essayée avec WebKit |
 | Image Docker dans GitHub Actions | 29 contrôles HTTP réussis, relais essayé avec un faux serveur ANSM |
-| Déploiement et retour arrière | 34 essais réussis sur un **système simulé** |
+| Déploiement et retour arrière | 36 essais réussis sur un **système simulé** |
 
 - **Persistance :** le journal est retrouvé après rechargement et après fermeture complète du navigateur, avec un profil enregistré sur disque.
 - **Navigation privée :** WebKit perd le journal en cours d'usage (8 essais sur 8, contre aucun sur 8 avec un profil sur disque). Lunea ne doit pas être utilisée ainsi.
@@ -18,6 +18,8 @@ Lots A à G intégrés, données fictives uniquement. **Aucun essai sur un vrai 
 - **Hors ligne :** l'app se recharge et prépare une sauvegarde, serveur arrêté.
 
 - **Verrouillage :** activation, mauvaise phrase, changement, retrait, phrase oubliée et effacement complet sont essayés dans l'app exportée. La mise en arrière-plan et le clavier du téléphone sont simulés.
+- **Relecture indépendante :** aucun défaut bloquant, quatre importants et cinq mineurs, tous corrigés. Les plus graves : la saisie du matin remplaçait celle de la veille si l'app était restée ouverte, et une saisie non enregistrée disparaissait si le téléphone fermait l'app.
+- **Échec non expliqué :** l'essai « un brouillon commencé avant minuit » a échoué une fois sous WebKit, puis n'a jamais échoué de nouveau dans plus de 400 essais.
 
 **Non vérifié :** double retour Android avec un brouillon, notifications Android réelles, ajout du calendrier et impression sur téléphone, installation réelle, mode avion, partage de fichiers, durée d'Argon2id sur téléphone, lecteurs d'écran et conservation après sept jours sans ouverture. La liste complète est dans la section 7 de [PLAN-PWA.md](PLAN-PWA.md).
 
