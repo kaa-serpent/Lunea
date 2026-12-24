@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Lunea: free, offline, French-language menstrual cycle journal, delivered as an installable PWA (Expo 55 / React Native Web / TypeScript) at `https://lunea.accesdiscret.fr`. No account, no telemetry; the journal stays in the browser storage of the device. All user-facing text, docs and commit messages are in French. Predictions are indicative only (never contraception or ovulation confirmation); no partner, pregnancy or post-partum modes.
 
-The migration from the native apps follows `PLAN-PWA.md` (branch `pwa`). The last native version is tagged `native-final`. `TODO(lot X)` marks temporary stubs. **The journal is in memory only until lot B lands.**
+The migration from the native apps follows `PLAN-PWA.md` (branch `pwa`). The last native version is tagged `native-final`. `TODO(lot X)` marks temporary stubs.
 
 ## Commands
 
@@ -21,8 +21,8 @@ The migration from the native apps follows `PLAN-PWA.md` (branch `pwa`). The las
 
 - `src/contracts` — shared types, civil-date helpers (`YYYY-MM-DD` strings, never Date/timezone-based) and `platform.ts` (Vault, Files, dialogs; frozen). Schema version 1 with optional fields; "no entry" is distinct from an explicit zero/absent symptom.
 - `src/platform` — browser services: `dialog.tsx`, `files.ts`.
-- `src/storage` — `repository.ts` (journal rules over a `StateStore` with revision check), `validation.ts` (applied on load and import), `merge.ts` (import merge: dedupes, keeps local values on conflict, rejects stale previews), `index.ts` (the `vault`).
-- `src/backup` — portable `.lunea` encrypted backup (Argon2id + XChaCha20-Poly1305 via libsodium-wrappers-sumo); format spec in `src/backup/README.md` (parameters strictly fixed for v1). Import never enables reminders or lock.
+- `src/storage` — `repository.ts` (journal rules over a `StateStore` with revision check), `validation.ts` (applied on load and import), `merge.ts` (import merge: dedupes, keeps local values on conflict, rejects stale previews), `vault.ts` (states, lock, recovery), `sealing.ts` (AES-GCM records), `database.ts` (IndexedDB only: never await crypto inside a transaction), `index.ts` (the `vault`).
+- `src/backup` — portable `.lunea` encrypted backup (Argon2id + XChaCha20-Poly1305 via libsodium-wrappers-sumo); format spec in `src/backup/README.md` (parameters strictly fixed for v1). Import never enables reminders or lock. Argon2id runs in one worker (`client.ts`, `jobs.ts`), also used by the vault: add jobs there, a second worker sharing its modules breaks silently.
 - `src/features/<area>` — screens plus pure logic and colocated `*.test.ts`: `journal`, `calendar`, `insights`, `contraception`, `reminders` (`plan.ts`, `messages.ts`: 7 groups × 11 odd-count variants so rotation covers every message), `privacy`, `report`, `backup`.
 - `App.tsx` merges pause preference and no-periods mode into the screens; `src/ui.tsx` exposes the theme (light, plum, dark, system). Printed reports keep a light background.
 - Prediction rules: from the first flux a rough range assuming a 28-day cycle; 12-month projections and predictive reminders need ≥ 3 complete cycles. See `docs/planning.md`.
