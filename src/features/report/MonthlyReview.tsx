@@ -4,7 +4,7 @@ import type { JournalEntry } from '../../contracts';
 import { Button, Card, Choice, useTheme } from '../../ui';
 import { monthlyLegend, monthlyReview, previousMonth } from './monthly';
 import { monthlyHtml } from './reportHtml';
-import { sharePdf } from './sharePdf';
+import { ReportOutput } from './ReportOutput';
 
 export function MonthlyReview({ entries, today, periodFree = false, demo }: {
   entries: JournalEntry[]; today: string; periodFree?: boolean; demo: boolean;
@@ -13,7 +13,6 @@ export function MonthlyReview({ entries, today, periodFree = false, demo }: {
   const [expanded, setExpanded] = useState(false);
   const [offset, setOffset] = useState(0);
   const [symptoms, setSymptoms] = useState(true);
-  const [busy, setBusy] = useState(false);
   let month = previousMonth(today);
   for (let i = 0; i < offset; i++) month = previousMonth(month);
   const review = React.useMemo(() => monthlyReview(entries, month, symptoms, periodFree),
@@ -34,11 +33,8 @@ export function MonthlyReview({ entries, today, periodFree = false, demo }: {
         </View>)}
       <Text style={styles.muted}>{monthlyLegend}</Text>
       {!demo && <>
-        <Text style={styles.muted}>Le PDF contient uniquement ce tableau et reste lisible hors de Lunea. Vérifiez le destinataire.</Text>
-        <Button title={busy ? 'Préparation…' : 'Partager le bilan en PDF'} disabled={busy} onPress={async () => {
-          setBusy(true);
-          try { await sharePdf(monthlyHtml(review)); } finally { setBusy(false); }
-        }} />
+        <Text style={styles.muted}>Le document contient uniquement ce tableau et reste lisible hors de Lunea. Vérifiez à qui vous le remettez.</Text>
+        <ReportOutput name="bilan" generate={() => monthlyHtml(review)} />
       </>}
     </>}
   </Card>;
