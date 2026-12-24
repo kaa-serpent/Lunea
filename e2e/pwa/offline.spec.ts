@@ -84,8 +84,7 @@ test('passe à la version suivante seulement sur demande', async ({ page, site }
   await expect(page).toHaveTitle('Lunea N+1');
   await expect(journal(page)).toBeVisible();
   expect(await marked(page)).toBe(false);
-  await expect.poll(async () => (await cacheNames(page)).length).toBe(1);
-  expect(await cacheNames(page)).not.toContain(before);
+  await expect.poll(async () => { const names = await cacheNames(page); return names.length === 1 && names[0] !== before; }).toBe(true);
   await expect(apply).toBeHidden();
 });
 
@@ -110,11 +109,14 @@ test('reprend une première installation interrompue', async ({ page, site }) =>
   const file = join(fonts, readdirSync(fonts)[0]);
   renameSync(file, `${file}.absent`);
   await open(page, site);
-  await page.waitForFunction(async () => (await caches.keys()).length === 1);
-  await expect.poll(() => page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    return !!(registration?.installing || registration?.waiting || registration?.active);
-  })).toBe(false);
+  expect(await page.evaluate(async () => {
+    const { installing } = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+    return new Promise(resolve => {
+      if (!installing) resolve('absent');
+      else installing.onstatechange = () => resolve(installing.state);
+    });
+  })).toBe('redundant');
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false);
   renameSync(`${file}.absent`, file);
   await page.reload();
   await controlled(page);
@@ -164,4 +166,23 @@ test('aucune donnée du journal, erreur ou réponse d’API en cache', async ({ 
   expect(new Set(statuses)).toEqual(new Set([200]));
   expect(urls.length).toBeGreaterThan(5);
   for (const url of urls) expect(url).toMatch(/^\/(app\/|manifest\.webmanifest|_expo\/static\/[^?]+|assets\/[^?]+)$/);
+});
+
+test('prépare une sauvegarde hors ligne après la première visite', async ({ page, site }) => {
+  await open(page, site);
+  await controlled(page);
+  const scripts = readdirSync(join(site.folder, '_expo/static/js/web')).filter(name => name.startsWith('backup-'));
+  expect(scripts).toHaveLength(1);
+  await site.stop();
+  await page.reload();
+  await journal(page).waitFor();
+  await page.getByRole('tab', { name: 'Plus' }).click();
+  await page.getByRole('button', { name: /Sauvegardes/ }).click();
+  await page.getByLabel('Phrase secrète (12 caractères minimum)').fill('phrase fictive longue');
+  await page.getByLabel('Confirmer la phrase secrète').fill('phrase fictive longue');
+  const worker = page.waitForEvent('worker');
+  await page.getByRole('button', { name: 'Préparer le fichier chiffré' }).click();
+  expect((await worker).url()).toContain(scripts[0]);
+  await expect(page.getByRole('button', { name: 'Enregistrer ou partager' })).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(async name => !!await caches.match(`/_expo/static/js/web/${name}`), scripts[0])).toBe(true);
 });
