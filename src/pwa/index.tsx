@@ -5,16 +5,15 @@ import { InstallGate } from './InstallGate';
 import { InstallInvitation } from './InstallInvitation';
 import { watchInstallation } from './installation';
 import { requestPersistence } from './persistence';
-import { UpdateBanner } from './UpdateBanner';
 import { startUpdates, useUpdateState } from './updates';
 
 export { UpdateBanner } from './UpdateBanner';
 export { appliquer, onUpdateState, updateState, useUpdateState, type UpdateState } from './updates';
 export { persistenceState, requestPersistence, type Persistence } from './persistence';
 
-// TODO(lot F): show UpdateBanner inside App with blocked={draft dirty or busy}, then remove it from here.
+// The app itself shows UpdateBanner, which waits for the draft. One strip at a time.
 function Strips() {
-  return useUpdateState() === 'current' ? <InstallInvitation /> : <UpdateBanner />;
+  return useUpdateState() === 'current' ? <InstallInvitation /> : null;
 }
 
 export function withPwa(App: React.ComponentType) {

@@ -2,6 +2,7 @@ import React, { useSyncExternalStore } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { DialogButton, ShowDialog } from '../contracts/platform';
 import { Button, useTheme } from '../ui';
+import { useBackStep } from './back';
 
 // React Native Web ships an empty Alert.alert(): confirmations would silently never run.
 interface Request { id: number; title: string; message?: string; buttons: DialogButton[] }
@@ -15,18 +16,25 @@ export const showDialog: ShowDialog = (title, message, buttons) => {
   publish([...queue, { id: nextId++, title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] }]);
 };
 
-export function DialogHost() {
+/** Unanswered dialogs belong to a screen that has gone: nothing they offered is done. */
+export const clearDialogs = () => { if (queue.length) publish([]); };
+
+/** `concealed`: the dialog waits behind the privacy cover, which it would otherwise overlap. */
+export function DialogHost({ concealed = false }: { concealed?: boolean }) {
   const { colors, styles } = useTheme();
   const request = useSyncExternalStore(subscribe, () => queue[0]);
-  if (!request) return null;
   const close = (button?: DialogButton) => {
-    if (queue[0]?.id !== request.id) return;
+    if (!request || queue[0]?.id !== request.id) return;
     publish(queue.slice(1));
     button?.onPress?.();
   };
-  const dismiss = request.buttons.find(button => button.style === 'cancel')
-    ?? (request.buttons.length === 1 ? request.buttons[0] : undefined);
-  return <Modal key={request.id} transparent visible animationType="none" onRequestClose={() => { if (dismiss) close(dismiss); }}>
+  const cancel = () => {
+    const button = request?.buttons.find(item => item.style === 'cancel') ?? (request?.buttons.length === 1 ? request.buttons[0] : undefined);
+    if (button) close(button);
+  };
+  useBackStep(!!request && !concealed, 'dialog', cancel);
+  if (!request || concealed) return null;
+  return <Modal key={request.id} transparent visible animationType="none" onRequestClose={cancel}>
     <View style={local.backdrop}>
       <View role="alertdialog" aria-label={request.title} style={[local.panel, { backgroundColor: colors.paper }]}>
         <ScrollView contentContainerStyle={{ gap: 12 }}>

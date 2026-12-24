@@ -1,9 +1,11 @@
 ﻿import Ionicons from '@expo/vector-icons/Ionicons';
-export { Ionicons as Icon };
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import type { Symptom } from './contracts';
+
+/** Hidden from assistive technology: the font character would be read as part of the button's name. */
+export const Icon = (props: React.ComponentProps<typeof Ionicons>) => <Ionicons aria-hidden {...props} />;
 
 export const symptomLabels: Record<Symptom, string> = { pain: 'Douleur', headache: 'Mal de tête', fatigue: 'Fatigue', bloating: 'Ballonnements', mood: 'Inconfort émotionnel' };
 export const intensityLabels = ['Absent', 'Léger', 'Modéré', 'Fort'];
@@ -38,12 +40,14 @@ export function Choice({ title, selected, onPress, disabled = false }: { title: 
 export function Card({ children }: { children: React.ReactNode }) {
   const { styles } = useTheme(); return <View style={styles.card}>{children}</View>; }
 
-export function Input({ label, value, onChangeText, multiline = false, secureTextEntry = false, keyboardType = 'default' }: {
+export function Input({ label, value, onChangeText, multiline = false, secureTextEntry = false, keyboardType = 'default', autoComplete, autoFocus, onSubmit, disabled = false }: {
   label: string; value: string; onChangeText: (v: string) => void; multiline?: boolean; secureTextEntry?: boolean; keyboardType?: 'default' | 'numeric' | 'decimal-pad';
+  autoComplete?: TextInputProps['autoComplete']; autoFocus?: boolean; onSubmit?: () => void; disabled?: boolean;
 }) {
   const { colors, styles } = useTheme();
   return <View style={{ gap: 8 }}><Text style={styles.label}>{label}</Text>
     <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} multiline={multiline} secureTextEntry={secureTextEntry}
+      autoComplete={autoComplete} autoFocus={autoFocus} onSubmitEditing={onSubmit} editable={!disabled}
       autoCapitalize="none" autoCorrect={!secureTextEntry} keyboardType={keyboardType} placeholderTextColor={colors.muted}
       style={[styles.input, multiline && { minHeight: 100, textAlignVertical: 'top' }]} />
   </View>;
