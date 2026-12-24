@@ -3,6 +3,7 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
+import { simulateStandalone } from '../pwa/standalone';
 import type { Coffre } from './page';
 
 // Seen by the functions given to page.evaluate, which run in the browser.
@@ -385,7 +386,10 @@ test('efface toutes les générations et renouvelle la clé', async ({ ouvrir })
 test('quota dépassé : message clair et ancien journal intact', async ({ ouvrir, browserName, context, baseURL }) => {
   const page = await ouvrir();
   // Before the first write: Chromium remembers the remaining space for a while.
-  if (browserName === 'chromium') await (await context.newCDPSession(page)).send('Storage.overrideQuotaForOrigin', { origin: baseURL!, quotaSize: 1_000_000 });
+  const limit = async (quotaSize: number) => {
+    if (browserName === 'chromium') await (await context.newCDPSession(page)).send('Storage.overrideQuotaForOrigin', { origin: baseURL!, quotaSize });
+  };
+  await limit(1_000_000);
   await save(page, '2026-01-01', 'a');
   const before = await dump(page);
   // Simulated in both engines, then provoked for real where the engine allows it.
@@ -401,7 +405,8 @@ test('quota dépassé : message clair et ancien journal intact', async ({ ouvrir
     expect(await page.evaluate(() => coffre.outcome(coffre.save('2026-01-02', 'x'.repeat(3_000_000))))).toMatch(/^quota : /);
   }
   expect(await dump(page)).toBe(before);
-  // Chromium may count the space of the refused write for a moment: the save is refused cleanly until then.
+  // Space is freed, as the message asks. Chromium may still count the refused write for a moment.
+  await limit(100_000_000);
   await expect(() => save(page, '2026-01-02', 'b')).toPass({ timeout: 20_000 });
   expect(await notes(page)).toEqual(['2026-01-01=a', '2026-01-02=b']);
 });
@@ -475,7 +480,8 @@ test('sans IndexedDB ni WebCrypto : message clair', async ({ ouvrir }) => {
 });
 
 test('l’application exportée retrouve la journée enregistrée après rechargement', async ({ page, ouvrir }) => {
-  await page.goto('/');
+  await simulateStandalone(page);
+  await page.goto('/app/');
   await page.getByRole('button', { name: /^Enregistrer/ }).first().click();
   await expect(page.getByRole('alertdialog')).toContainText('Journal enregistré');
   await page.reload();
