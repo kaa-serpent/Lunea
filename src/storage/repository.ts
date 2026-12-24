@@ -11,6 +11,8 @@ export interface StateStore {
   replace(expected: number, data: DataSnapshot): Promise<void>;
   /** Removes every stored generation, then starts again from `data`. */
   erase(data: DataSnapshot): Promise<void>;
+  /** Runs a read followed by a write without another window writing in between. `replace` still checks the revision. */
+  exclusive?<T>(job: () => Promise<T>): Promise<T>;
 }
 
 export function createRepository(store: StateStore): JournalRepository {
@@ -25,10 +27,11 @@ export function createRepository(store: StateStore): JournalRepository {
     if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Journal illisible ; données conservées.');
     return { ...validateSnapshot(data), revision };
   }
-  async function mutate(fn: (current: RepositorySnapshot) => DataSnapshot): Promise<void> {
+  const exclusive = <T>(job: () => Promise<T>): Promise<T> => store.exclusive ? store.exclusive(job) : job();
+  const mutate = (fn: (current: RepositorySnapshot) => DataSnapshot): Promise<void> => exclusive(async () => {
     const current = await read();
     await store.replace(current.revision, validateSnapshot(fn(current)));
-  }
+  });
   return {
     snapshot: () => serial(() => read()),
     saveEntry: (entry, newFields = []) => serial(() => mutate(current => {
@@ -59,6 +62,6 @@ export function createRepository(store: StateStore): JournalRepository {
       if (!result) throw new Error('Import impossible.');
       return { added: result.added, duplicates: result.duplicates, conflicts: result.conflicts, fieldConflicts: result.fieldConflicts };
     }),
-    erase: () => serial(() => store.erase(emptySnapshot())),
+    erase: () => serial(() => exclusive(() => store.erase(emptySnapshot()))),
   };
 }
