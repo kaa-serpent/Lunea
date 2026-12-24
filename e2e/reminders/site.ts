@@ -24,6 +24,10 @@ export const test = base.extend<{ problems: void }, { origin: string }>({
     const seen: string[] = [];
     page.on('pageerror', error => seen.push(String(error)));
     page.on('console', message => { if (/Content.Security.Policy/i.test(message.text())) seen.push(message.text()); });
+    // The journal only opens in the installed application on an iPhone.
+    await page.addInitScript(() => {
+      if ('standalone' in Navigator.prototype) Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true, configurable: true });
+    });
     await use();
     expect(seen).toEqual([]);
   }, { auto: true }],
