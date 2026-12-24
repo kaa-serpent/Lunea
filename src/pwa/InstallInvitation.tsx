@@ -17,7 +17,7 @@ export function InstallInvitation() {
   // The guide opens in another tab, so a draft in progress stays in place.
   const install = async () => { if (!canPrompt) window.open('/#installer', '_blank', 'noopener'); else if (await promptInstallation()) setHidden(true); };
   return <View style={[strip.box, { backgroundColor: colors.paper, borderColor: colors.line, flexWrap: 'nowrap' }]}>
-    <Text style={[styles.muted, { flex: 1 }]}>Gardez Lunea sur votre écran d’accueil.</Text>
+    <Text style={[styles.muted, { flex: 1 }]}>Installer Lunea ?</Text>
     <Button variant="secondary" title={canPrompt ? 'Installer' : 'Comment faire'} onPress={() => void install()} />
     <Pressable accessibilityRole="button" accessibilityLabel="Masquer l’invitation à installer" onPress={hide} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="close" size={22} color={colors.muted} />

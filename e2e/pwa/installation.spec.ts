@@ -15,7 +15,7 @@ test('app installée sur iPhone : journal sans invitation', async ({ page }, { p
   await simulateStandalone(page);
   await page.goto('/app/');
   await expect(page.getByRole('tab', { name: 'Journal' })).toBeVisible();
-  await expect(page.getByText('Gardez Lunea sur votre écran d’accueil.')).toHaveCount(0);
+  await expect(page.getByText('Installer Lunea ?')).toHaveCount(0);
 });
 
 test('Android : journal utilisable, invitation discrète et masquable', async ({ page }, { project }) => {
@@ -25,5 +25,5 @@ test('Android : journal utilisable, invitation discrète et masquable', async ({
   await page.getByRole('button', { name: 'Masquer l’invitation à installer' }).click();
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Journal' })).toBeVisible();
-  await expect(page.getByText('Gardez Lunea sur votre écran d’accueil.')).toHaveCount(0);
+  await expect(page.getByText('Installer Lunea ?')).toHaveCount(0);
 });
