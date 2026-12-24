@@ -1,0 +1,24 @@
+# Exécute une image déjà validée. Le port et l'image viennent de version.env, écrit par
+# deployer.sh : 3000 en production, 3001 en préproduction. Ce fichier ne contient aucun secret.
+services:
+  app:
+    image: ${LUNEA_IMAGE:-lunea:local}
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${LUNEA_PORT:-3000}:3000"
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=4m,mode=0700,uid=101,gid=101,noexec,nosuid,nodev
+      # Cette taille borne aussi une réponse démesurée de l'ANSM.
+      - /var/cache/ansm:size=4m,mode=0700,uid=101,gid=101,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 96m
+    memswap_limit: 96m
+    pids_limit: 32
+    logging:
+      driver: local
+      options: { max-size: 1m, max-file: "2" }

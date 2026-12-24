@@ -1,0 +1,17 @@
+# Modèle : deployer.sh en tire une unité distincte par environnement.
+[Unit]
+Description=Lunea, __ENVIRONNEMENT__
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/var/lib/lunea/__ENVIRONNEMENT__/actuelle
+ExecStart=/usr/bin/docker compose -p lunea-__ENVIRONNEMENT__ --env-file version.env -f compose.prod.yaml up -d --remove-orphans
+ExecStop=/usr/bin/docker compose -p lunea-__ENVIRONNEMENT__ --env-file version.env -f compose.prod.yaml down
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target
