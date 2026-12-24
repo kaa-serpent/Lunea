@@ -49,7 +49,7 @@ Plus → Sauvegarde → « Changer de téléphone » : quatre étapes, puis `sha
 
 ## Accessibilité
 
-Tous les titres (`styles.title`, `styles.subtitle`) portent le rôle « titre ». Les onglets ont un libellé lu sans césure et leur texte plafonne à 130 % de la taille système. Les barres de zones douloureuses sont lues comme une seule ligne. Contrastes calculés (WCAG AA, texte normal ≥ 4,5) : ils passent pour les trois thèmes. À contrôler sur appareil avec TalkBack et VoiceOver, puis aux plus grandes tailles de texte.
+Tous les titres (`styles.title`, `styles.subtitle`) portent le rôle « titre ». Sur Android, le bouton retour ramène d’un outil (Réglages, Sauvegardes, Rapport) à « Mon espace », puis d’un onglet au Journal ; seul le Journal laisse le système quitter l’application. Les onglets ont un libellé lu sans césure et leur texte plafonne à 130 % de la taille système. Les barres de zones douloureuses sont lues comme une seule ligne. Contrastes calculés (WCAG AA, texte normal ≥ 4,5) : ils passent pour les trois thèmes. À contrôler sur appareil avec TalkBack et VoiceOver, puis aux plus grandes tailles de texte.
 
 ## Petits mots doux
 
@@ -66,6 +66,18 @@ Sur téléphone, vérifier le refus de permission, la bannière fermable de dix 
 3. Dans une copie de travail de test, lancer `npm run prebuild` puis `npm run android`, ou `npm run ios` sous macOS. Les dossiers natifs sont générés. Éviter de régénérer par-dessus des adaptations locales non sauvegardées. Expo Go ne fournit pas SQLCipher et libsodium.
 4. Sur une installation de test, utiliser exclusivement des données fictives. Vérifier les cas des tableaux et les scénarios détaillés dans chaque fiche. Conserver la protection des captures. Consulter VALIDATION.md pour les essais réalisés avec des données fictives.
 5. Avant diffusion, construire et signer les versions autonomes, valider la restauration et l’effacement sur chaque plateforme, puis consigner versions, appareils, résultats et anomalies dans VALIDATION.md. Ne jamais déposer de données de journal, de sauvegardes, de clés ou de captures personnelles sur GitHub.
+
+## Publier une version
+
+Le workflow [Version à distribuer](../.github/workflows/release.yml) compile l’APK et l’IPA, puis crée une Release **en brouillon**. Il se lance avec « Run workflow » une fois présent sur main. Hors de main, une modification du fichier du workflow le déclenche aussi.
+
+1. Augmenter `version` dans `app.config.ts`. Le numéro de build vient du numéro d’exécution du workflow et croît tout seul. Le workflow refuse de remplacer une version déjà publiée.
+2. Lancer le workflow, installer les deux fichiers sur de vrais téléphones par-dessus la version précédente, vérifier que le journal est conservé et consigner le résultat dans VALIDATION.md.
+3. Publier le brouillon depuis GitHub.
+
+**Clé Android.** L’APK est signé avec les secrets `LUNEA_KEYSTORE_BASE64` et `LUNEA_KEYSTORE_PASSWORD` (alias `lunea`). GitHub ne permet pas de les relire : conserver une copie de la clé et du mot de passe hors du dépôt. Sans elle, aucune mise à jour des installations existantes n’est possible. L’empreinte publique attendue est vérifiée par le workflow.
+
+**iPhone.** `LUNEA_IOS_SIDELOAD=1` retire l’extension du widget et l’App Group ; `EXPO_PUBLIC_LUNEA_WIDGET=0` masque le réglage. L’IPA n’est pas signé : SideStore le signe avec le compte Apple de chaque personne. Pour TestFlight, ne définir aucune de ces deux variables. La signature change alors : prévoir un transfert par sauvegarde `.lunea`.
 
 ## APK autonome de test
 

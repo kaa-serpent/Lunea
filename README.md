@@ -149,11 +149,14 @@ Lunea est un journal, pas un dispositif médical. Elle **ne pose pas de diagnost
 
 ## Essayer Lunea
 
-**Version en développement.** Les captures proviennent du client de développement Android. Le démarrage de l’APK sur téléphone et le fonctionnement sur iPhone restent à valider. Voir le [guide de reprise](docs/reprise.md) et les [résultats des essais](VALIDATION.md).
+**Version en développement.** Les captures proviennent du client de développement Android. Le fonctionnement sur iPhone reste à valider. Voir les [résultats des essais](VALIDATION.md).
 
-**Android :** [télécharger Lunea Test pour Android ARM64](https://github.com/kaa-serpent/Lunea/actions/runs/49529940307/artifacts/16874430728). Une connexion GitHub est requise et le lien est disponible jusqu’au 22 décembre 2026.
+| Téléphone | Fichier | Installation |
+| --- | --- | --- |
+| Android (ARM64) | `Lunea-android.apk` | Ouvrir le fichier et autoriser l’installation. |
+| iPhone | `Lunea-iphone.ipa` | Avec SideStore, un ordinateur la première fois et un compte Apple gratuit. À renouveler tous les 7 jours, sans widget. |
 
-Décompressez le ZIP, puis ouvrez `Lunea-Test-arm64.apk`. Cette version de test s’installe à côté de Lunea. Utilisez des données fictives : chaque compilation utilise une nouvelle clé de test, ce qui empêche la mise à jour directe d’un essai à l’autre.
+Les fichiers sont dans les [Releases GitHub](https://github.com/kaa-serpent/Lunea/releases). Suivez le [guide d’installation et de mise à jour](docs/installation.md).
 
 ## Développer Lunea
 

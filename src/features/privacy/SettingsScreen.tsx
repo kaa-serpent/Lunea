@@ -4,6 +4,7 @@ import { Button, Card, Choice, useTheme } from '../../ui';
 import { JournalRepository, PortableSettings, RepositorySnapshot } from '../../contracts';
 import { AlertSettings } from '../reminders/AlertSettings';
 import { requestReminderPermission } from '../reminders';
+import { widgetAvailable } from '../widget';
 import { authenticate } from './authenticate';
 
 export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void> }) {
@@ -61,10 +62,12 @@ export function SettingsScreen({ snapshot, repository, onChanged }: { snapshot: 
       <View style={styles.row}>{([['light', 'Clair'], ['plum', 'Prune'], ['dark', 'Sombre'], ['system', 'Téléphone']] as const).map(([theme, title]) =>
         <Choice key={theme} title={title} selected={(settings.theme ?? 'light') === theme} disabled={busy} onPress={() => void run(() => update({ theme }))} />
       )}</View>
+      {widgetAvailable && <>
       <Text style={styles.label}>Jour du cycle sur le widget</Text>
       <Text style={styles.muted}>{widgetBlocked ? 'Désactivé avec le verrouillage, le mode discret ou le suivi sans règles.' : 'Toute personne qui voit votre écran d’accueil pourra lire le jour du cycle. Ajoutez le widget Lunea depuis le téléphone.'}</Text>
       <Switch accessibilityLabel="Jour du cycle sur le widget" disabled={busy || widgetBlocked}
         value={!widgetBlocked && !!settings.widgetEnabled} onValueChange={widgetEnabled => void run(() => update({ widgetEnabled }))} />
+      </>}
       <Text style={styles.label}>Mode discret</Text>
       <Text style={styles.muted}>Masque le journal au démarrage et au retour dans l’application. Activez aussi le verrouillage pour exiger une authentification.</Text>
       <Switch accessibilityLabel="Mode discret" disabled={busy} value={!!settings.discreet} onValueChange={discreet => void run(() => update({ discreet }))} />
