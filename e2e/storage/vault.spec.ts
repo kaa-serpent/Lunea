@@ -39,6 +39,8 @@ const save = (page: Page, date: string, text = '') => page.evaluate(([d, t]) => 
 const enable = (page: Page, phrase = PHRASE) => page.evaluate(p => coffre.outcome(coffre.vault.enableLock(p)), phrase);
 const unlock = (page: Page, phrase = PHRASE) => page.evaluate(p => coffre.outcome(coffre.vault.unlock(p)), phrase);
 const dump = (page: Page) => page.evaluate(() => coffre.dump());
+/** On Linux, WebKit keeps running a page stuck in a loop after it is closed: its transaction never ends. */
+const frozenPageSurvives = (browserName: string) => browserName === 'webkit' && process.platform === 'linux';
 
 test('part d’un coffre vide puis persiste après rechargement et dans un autre onglet', async ({ ouvrir }) => {
   const page = await ouvrir();
@@ -283,7 +285,7 @@ for (const action of ['enableLock', 'disableLock', 'changePhrase'] as const) {
     }
   });
 
-  test(`${action} interrompu par la fermeture brutale de la page`, async ({ ouvrir }) => {
+  test(`${action} interrompu par la fermeture brutale de la page`, async ({ ouvrir, browserName }) => {
     test.setTimeout(120_000);
     let page = await ouvrir();
     await save(page, '2026-01-01', 'a');
@@ -293,6 +295,7 @@ for (const action of ['enableLock', 'disableLock', 'changePhrase'] as const) {
     let phrase = PHRASE;
     // -1: frozen inside the transaction, after the second write. Others: closed after that many milliseconds.
     for (const delay of [-1, 0, 20, 60, 100, 140, 180, 220, 260, 320, 400, 600]) {
+      if (delay < 0 && frozenPageSurvives(browserName)) continue;
       // Back to the state the operation starts from.
       if (action === 'enableLock') {
         const locked = await page.evaluate(async () => (await coffre.raw('readonly', store => store.get('trousseau'))).kind === 'phrase');
@@ -619,7 +622,7 @@ test('récupère un journal verrouillé après la phrase, jamais avant', async (
   expect(await unlock(page)).toBe('ok');
 });
 
-test('récupération interrompue à chaque écriture : rien ne change et elle reste possible', async ({ ouvrir }) => {
+test('récupération interrompue à chaque écriture : rien ne change et elle reste possible', async ({ ouvrir, browserName }) => {
   let page = await ouvrir();
   await save(page, '2026-01-01', 'a');
   await save(page, '2026-01-02', 'b');
@@ -639,6 +642,7 @@ test('récupération interrompue à chaque écriture : rien ne change et elle re
       return outcome;
     }, at)).toMatch(/^failed : /);
     expect(await dump(page)).toBe(before);
+    if (frozenPageSurvives(browserName)) continue;
     // Then the page itself disappears, frozen just after that write.
     const reached = page.waitForEvent('console', { predicate: message => message.text() === 'écriture', timeout: 5_000 });
     void page.evaluate(step => {
