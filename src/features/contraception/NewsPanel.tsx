@@ -52,7 +52,7 @@ export function NewsPanel() {
         setArchive(result.archive);
         setStatus(result.partial ? 'Actualisation partielle. Certaines sources sont indisponibles.' : '');
         try { localStorage.setItem(key, JSON.stringify(result.archive)); }
-        catch { setStatus('Impossible d’enregistrer les actualités sur ce téléphone.'); }
+        catch { setStatus('Impossible d’enregistrer les actualités sur cet appareil.'); }
       } catch {
         if (!signal.aborted) setStatus('Actualités indisponibles. Historique conservé.');
       } finally {
@@ -75,7 +75,7 @@ export function NewsPanel() {
     <Text accessibilityLiveRegion="polite" style={styles.muted}>{busy ? 'Actualisation…' : status ||
       (archive.articles.length ? 'Historique sur cet appareil' : 'Aucune publication correspondante aujourd’hui.')}</Text>
     {expanded && <>
-    <Text style={styles.muted}>Flux du jour filtrés à l’ouverture de Pilules. Les publications des jours manqués peuvent être absentes.</Text>
+    <Text style={styles.muted}>Flux du jour filtrés à l’ouverture de Pilules. Les publications des jours manqués peuvent être absentes. Le serveur de Lunea relaie ces flux : l’ANSM ne voit pas votre adresse IP, sauf si vous ouvrez une publication sur son site.</Text>
     {archive.updated !== undefined && <Text style={styles.muted}>Dernière synchronisation complète le {new Date(archive.updated).toLocaleString('fr-FR')}</Text>}
     <Button title="Actualiser" variant="secondary" disabled={busy} onPress={() => retry(n => n + 1)} />
     {archive.articles.map(a => <Source key={a.url} url={a.url}

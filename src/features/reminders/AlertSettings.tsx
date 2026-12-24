@@ -4,6 +4,7 @@ import { showDialog } from '../../platform/dialog';
 import { isCivilDate, localToday, type PortableSettings, type RepositorySnapshot } from '../../contracts';
 import { Button, Card, Choice, Input, useTheme } from '../../ui';
 import type { Routine } from '../../contracts';
+import { ReminderDelivery } from './ReminderDelivery';
 import { alertLabels, planReminders, type AlertKey } from './plan';
 
 const days = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -49,12 +50,12 @@ export function AlertSettings({ snapshot, save, busy }: {
   }
   return <Card>
     <Text accessibilityRole="header" style={styles.subtitle}>Rappels personnels</Text>
-    <Text style={styles.muted}>Ces rappels affichent « Votre rappel personnel. » sans précision de santé. Leur livraison dépend du téléphone. Pour un traitement, gardez une alarme de secours.</Text>
+    <Text style={styles.muted}>Lunea les affiche quand vous l’ouvrez, sans préciser leur sujet. Fermée, elle ne peut pas vous alerter à l’heure : pour cela, ajoutez-les au calendrier du téléphone.</Text>
     <View style={styles.row}>{(Object.keys(alertLabels) as AlertKey[]).map(key =>
       <Choice key={key} title={alertLabels[key] + (alerts[key] || routines.some(r => r.kind === key) ? ' ✓' : '')} selected={selected === key} disabled={busy} onPress={() => open(key)} />
     )}</View>
     {selected && <>
-      {selected === 'monthly' && <Text style={styles.muted}>Le premier jour de chaque mois, un rappel discret vous invite à consulter votre bilan dans Analyses.</Text>}
+      {selected === 'monthly' && <Text style={styles.muted}>Le premier jour de chaque mois, ou à l’ouverture suivante, un rappel sans détail s’affiche. Votre bilan se trouve dans Analyses.</Text>}
       {selected === 'appointment' && <Input label="Date (AAAA-MM-JJ)" value={day} onChangeText={setDay} />}
       {selected === 'period' && <Text style={styles.muted}>La veille du début de la prochaine fenêtre estimée.</Text>}
       {selected === 'symptoms' && <Text style={styles.muted}>Trois jours avant les règles estimées si un symptôme revient régulièrement.</Text>}
@@ -75,5 +76,6 @@ export function AlertSettings({ snapshot, save, busy }: {
       </> : <Button title={alerts[selected] ? 'Modifier le rappel' : 'Activer le rappel'} disabled={busy} onPress={() => change(selected, true)} />}
       {alerts[selected] && <Button title="Supprimer ce rappel" disabled={busy} variant="secondary" onPress={() => change(selected, false)} />}
     </>}
+    <ReminderDelivery snapshot={snapshot} busy={busy} />
   </Card>;
 }

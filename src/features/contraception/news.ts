@@ -46,9 +46,9 @@ export async function collect(archive: Archive, signal: AbortSignal, network: ()
   const state = await network();
   if (signal.aborted || !state.isConnected || !state.isInternetReachable) return null;
   const responses = await Promise.allSettled(Object.entries(feeds).map(async ([path, category]) => {
-    const res = await fetch('https://ansm.sante.fr/rss/' + path + '?domainesMedicaux=gynecologie',
-      { signal, credentials: 'omit', headers: { 'Cache-Control': 'no-cache' } });
-    if (!res.ok) throw Error('ANSM indisponible');
+    // Relayed by Lunea's own server: the ANSM allows no direct reading, and does not see the person's address.
+    const res = await fetch('/api/ansm/' + path, { signal, credentials: 'omit', redirect: 'error' });
+    if (!res.ok || !/\bxml\b/i.test(res.headers.get('Content-Type') ?? '')) throw Error('Relais indisponible');
     return parseFeed(await res.text(), category);
   }));
   if (signal.aborted) return null;

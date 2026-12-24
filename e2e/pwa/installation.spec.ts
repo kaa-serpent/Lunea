@@ -3,8 +3,7 @@ import { simulateStandalone } from './standalone';
 
 test('Safari iOS : invitation à installer au lieu du journal', async ({ page }, { project }) => {
   test.skip(project.name !== 'iphone');
-  // Not simulated: Playwright's WebKit reports false by itself, as Safari does.
-  expect(await page.evaluate(() => (navigator as Navigator & { standalone?: boolean }).standalone)).toBe(false);
+  await simulateStandalone(page, false);
   await page.goto('/app/');
   await expect(page.getByRole('heading', { name: 'Installez Lunea pour commencer' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Journal' })).toHaveCount(0);

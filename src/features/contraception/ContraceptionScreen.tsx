@@ -119,7 +119,7 @@ function Methods() {
           onPress={() => select(included ? selected.filter(other => other !== m) : [...selected, m])} />
       </View>;
     })}
-    <Text style={styles.muted}>La rubrique Pilules consulte automatiquement les flux de l’ANSM à son ouverture si vous êtes en ligne. Aucune recherche ni donnée du journal n’est envoyée.</Text>
+    <Text style={styles.muted}>La rubrique Pilules consulte automatiquement les flux de l’ANSM à son ouverture si vous êtes en ligne. Le serveur de Lunea les relaie, l’ANSM ne voit donc pas votre adresse IP. Aucune recherche ni donnée du journal n’est envoyée. Un lien externe vous connecte directement au site concerné.</Text>
   </>;
 }
 

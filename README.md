@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Android%20%C2%B7%20iOS-B81246?style=flat-square" alt="Android et iOS">
+  <img src="https://img.shields.io/badge/Android%20%C2%B7%20iPhone-B81246?style=flat-square" alt="Android et iPhone">
   <img src="https://img.shields.io/badge/100%20%25-hors%20ligne-694097?style=flat-square" alt="100 % hors ligne">
   <img src="https://img.shields.io/badge/sans-compte-116A64?style=flat-square" alt="Sans compte">
   <img src="https://img.shields.io/badge/journal-chiffré-302337?style=flat-square" alt="Journal chiffré">
@@ -34,7 +34,7 @@
   <tr>
     <td width="33%" valign="top">
       <h3>🔒 Privé par conception</h3>
-      Pas de compte, pas de serveur, pas de publicité, pas de traceur. Le journal est chiffré sur l’appareil et peut se verrouiller avec la biométrie.
+      Pas de compte, pas de publicité, pas de traceur. Le journal reste sur l’appareil : le serveur livre l’application, il ne reçoit jamais vos notes.
     </td>
     <td width="33%" valign="top">
       <h3>🌙 Doux et sans jugement</h3>
@@ -100,16 +100,13 @@ Les **15 fiches santé** expliquent le cycle, les règles irrégulières, l’en
 - 🤝 **Contraception masculine en avant** : le préservatif externe passe en premier, avec un filtre dédié : porté par le partenaire, il n’a aucun effet sur votre corps. Le retrait est clairement déconseillé. La rubrique présente aussi les pistes masculines peu connues et pas encore autorisées en Europe : gel injecté dans les canaux déférents, pilule sans hormones, gel hormonal et méthodes thermiques. Pour chacune, elle donne les effets rapportés dans les essais et une source.
 - ⚖️ **Comparateur de 17 méthodes** : efficacité courante et théorique, rythme, prix indicatif et protection contre les IST. Comparez jusqu’à trois méthodes côte à côte.
 - 💊 **15 pilules françaises** : composition, effets indésirables cités par la notice et conduite à tenir en cas d’oubli. Ces fiches fonctionnent hors ligne.
-- 📰 **Veille ANSM** : à l’ouverture de la rubrique **Pilules**, Lunea consulte les [flux publics de l’ANSM](https://ansm.sante.fr/page/flux-rss). C’est le seul appel réseau de l’application. Le serveur reçoit l’adresse IP. Vos recherches et votre journal restent sur le téléphone.
+- 📰 **Veille ANSM** : à l’ouverture de la rubrique **Pilules**, Lunea consulte les [flux publics de l’ANSM](https://ansm.sante.fr/page/flux-rss). Vos recherches et votre journal restent sur le téléphone.
 
 ## Douceur et discrétion
 
-<img src="docs/readme/douceur.svg" width="100%" alt="Écran verrouillé avec la notification « Un petit mot : vous avez le droit d’aller à votre rythme », widgets Lunea privé et jour du cycle, réglages du verrouillage et du mode discret">
-
-- 💌 **Petits mots doux** : le mercredi et le dimanche à 14 h, un message bienveillant et silencieux, adapté à votre ressenti. Ils ne citent jamais votre journal et se désactivent en une touche.
-- 🔔 **Rappels** : choisissez les jours et les horaires. Les notifications utilisent un texte neutre.
+- 💌 **Petits mots doux** : le mercredi et le dimanche à 14 h, un message bienveillant, adapté à votre ressenti. Ils ne citent jamais votre journal et se désactivent en une touche.
+- 🔔 **Rappels** : choisissez les jours et les horaires. Une application web ne peut pas garantir une notification à l’heure, surtout sur iPhone. Pour une pilule ou un traitement, gardez une alarme sur le téléphone.
 - 🙈 **Mode discret** : le journal se masque quand vous revenez dans l’application.
-- 🏠 **Widget Android et iOS** : un raccourci privé par défaut. Le jour du cycle s’affiche seulement si vous l’autorisez, et le widget redevient privé à minuit. [Détails](docs/widget-android.md)
 - 🚫 **Suivi sans règles** : il masque le cercle et les prévisions. La saisie d’un saignement reste possible.
 
 ## À votre image
@@ -120,26 +117,29 @@ Clair, Prune ou Sombre, ou le thème de votre téléphone. Les rapports imprimé
 
 ## Vos données restent les vôtres
 
-<img src="docs/readme/donnees.svg" width="100%" alt="Journal chiffré sur l’appareil, sans serveur ni compte, sauvegarde chiffrée .lunea pour changer de téléphone et import depuis Clue, Flo, Drip, Natural Cycles ou un fichier CSV">
+<img src="docs/readme/donnees.svg" width="100%" alt="Journal chiffré sur l’appareil, sans envoi ni compte, sauvegarde chiffrée .lunea pour changer de téléphone et import depuis Clue, Flo, Drip, Natural Cycles ou un fichier CSV">
 
-Le journal est chiffré sur l’appareil avec **SQLCipher** et toutes les analyses sont calculées localement. Le verrouillage facultatif utilise la biométrie ou le code du téléphone.
+Le journal est enregistré automatiquement dans le stockage du navigateur, sur l’appareil, et toutes les analyses sont calculées localement. Rien n’est synchronisé : l’hébergeur et Cloudflare voient l’adresse IP qui charge l’application, jamais le journal.
+
+> [!WARNING]
+> **Effacer les données du navigateur ou supprimer l’application peut effacer le journal.** Exportez régulièrement une sauvegarde. N’utilisez pas Lunea en navigation privée.
 
 | Fichier | À quoi sert-il ? | À savoir |
 | --- | --- | --- |
-| [Sauvegarde `.lunea`](src/backup/README.md) | Changer de téléphone ou restaurer votre journal | Chiffrée avec une phrase secrète de 12 caractères minimum, que Lunea ne conserve pas. Envoyez-la par le partage du téléphone. |
+| [Sauvegarde `.lunea`](src/backup/README.md) | Changer de téléphone ou restaurer votre journal | Chiffrée avec une phrase secrète de 12 caractères minimum, que Lunea ne conserve pas. Partagez-la ou téléchargez-la, puis rangez-la hors du téléphone. |
 | Import d’une autre application | Récupérer votre historique depuis Drip (CSV), Natural Cycles, Clue ou Flo | Expérimental : les formats n’ont pas encore été vérifiés sur des exports réels. Un aperçu s’affiche avant la fusion. |
 | Rapport PDF | Partager une sélection d’observations | Lisible en dehors de Lunea. Vérifiez son contenu avant de l’envoyer. |
 
 **Avant de changer de téléphone**, exportez une sauvegarde et conservez votre phrase secrète séparément. Effacer le journal dans l’application ne supprime pas les fichiers déjà exportés.
 
 <details>
-<summary>Chiffrement, migrations et restauration</summary>
+<summary>Chiffrement et restauration</summary>
 
-- La clé de la base est créée à chaque installation dans SecureStore. Sur iOS, elle est liée à l’appareil. Si elle est absente ou invalide, Lunea conserve la base existante.
-- La migration vérifie la copie chiffrée avant de nettoyer l’ancienne base. Une interruption peut être reprise au démarrage.
-- Les écritures sont transactionnelles. L’import détecte les doublons, préserve les valeurs locales en conflit et refuse un aperçu devenu obsolète. Il ne peut pas activer de nouveaux rappels sur le téléphone.
-- Le format de sauvegarde repose sur Argon2id et XChaCha20-Poly1305. Les exclusions des sauvegardes système Android et iOS restent à valider sur les versions de distribution.
-- La veille ANSM est conservée dans un cache local distinct du journal (100 publications au maximum). Fermer la rubrique ou passer en arrière-plan interrompt le téléchargement.
+- Le journal est chiffré en AES-256-GCM dans IndexedDB. **Sans verrouillage, la clé se trouve dans le même navigateur** : ce chiffrement ne protège pas contre une personne qui utilise votre téléphone déverrouillé.
+- Le coffre prend en charge une phrase de verrouillage : la clé est alors protégée par Argon2id. Une phrase oubliée ne peut pas être retrouvée. L’écran correspondant est en cours d’intégration.
+- Chaque écriture vérifie que le journal n’a pas changé dans une autre fenêtre. La version précédente est gardée, et un journal illisible n’est jamais remplacé en silence par un journal vide.
+- L’import détecte les doublons, préserve les valeurs locales en conflit et refuse un aperçu devenu obsolète. Il n’active ni rappels ni verrouillage.
+- La sauvegarde repose sur Argon2id et XChaCha20-Poly1305.
 
 </details>
 
@@ -149,53 +149,42 @@ Lunea est un journal, pas un dispositif médical. Elle **ne pose pas de diagnost
 
 ## Essayer Lunea
 
-**Version en développement.** Les captures proviennent du client de développement Android. Le fonctionnement sur iPhone reste à valider. Voir les [résultats des essais](VALIDATION.md).
+**Version en développement, pas encore en ligne.** Lunea devient une application web installable, à l’adresse prévue `https://lunea.accesdiscret.fr`. Elle s’ajoute à l’écran d’accueil d’un iPhone ou d’un Android, puis fonctionne sans connexion.
 
-| Téléphone | Fichier | Installation |
-| --- | --- | --- |
-| Android (ARM64) | `Lunea-android.apk` | Ouvrir le fichier et autoriser l’installation. |
-| iPhone | `Lunea-iphone.ipa` | Avec SideStore, un ordinateur la première fois et un compte Apple gratuit. À renouveler tous les 7 jours, sans widget. |
-
-Les fichiers sont dans les [Releases GitHub](https://github.com/kaa-serpent/Lunea/releases). Suivez le [guide d’installation et de mise à jour](docs/installation.md).
+- [Guide d’installation et de mise à jour](docs/installation.md)
+- [Résultats des essais](VALIDATION.md) : aucun essai de cette version sur un vrai téléphone pour l’instant.
+- [Plan et avancement](PLAN-PWA.md)
 
 ## Développer Lunea
 
-Lunea est construite avec Expo 55, React Native 0.83 et TypeScript. Utilisez Node.js 22.13 ou supérieur (24 LTS recommandé), npm et les outils natifs de la plateforme. **Expo Go ne suffit pas**, car SQLCipher et libsodium nécessitent une compilation native.
+Lunea est construite avec Expo 55, React Native Web et TypeScript. Utilisez Node.js 22.13 ou supérieur (24 LTS recommandé).
 
 ```sh
-git clone https://github.com/kaa-serpent/Lunea.git
+git clone --branch pwa https://github.com/kaa-serpent/Lunea.git
 cd Lunea
 npm ci
-npm run dependencies:check
-npm run check
-npm run prebuild
+npm start
 ```
 
-| Plateforme | Prérequis | Première compilation |
-| --- | --- | --- |
-| Android | Android Studio et JDK | `npm run android` |
-| iOS | macOS et Xcode | `npm run ios` |
+| Commande | Rôle |
+| --- | --- |
+| `npm run check` | TypeScript et tests unitaires |
+| `npm run test:core` | Contrôles du cœur, sans dépendance |
+| `npm run build` | Site complet dans `dist/`, service worker compris |
+| `npx playwright install chromium webkit` | Navigateurs d’essai, une seule fois |
+| `npm run test:e2e` | Parcours dans Chromium et WebKit, après `npm run build` |
 
-Une fois le client de développement installé, lancez `npm start` pour démarrer Metro. Laissez les scripts d’installation npm activés pour les dépendances natives.
-
-<details>
-<summary>Vérifications et compilation avec EAS</summary>
-
-- `npm run check` lance TypeScript et Vitest. `npm run doctor` vérifie la configuration Expo.
-- `npm run test:core` et `node --check plugins/with-private-data.cjs` fonctionnent sans téléchargement avec Node 24. Le premier utilise un adaptateur de test et ne valide pas la cryptographie native.
-- Après configuration du projet et de la signature avec EAS CLI, utilisez `eas build --profile development --platform ios` pour le client iOS ou `eas build --profile preview --platform all` pour une distribution interne. Les profils sont définis dans [eas.json](eas.json).
-
-</details>
+L’image du serveur est construite et testée par GitHub Actions. L’hébergement est décrit dans [deploy/README.md](deploy/README.md). La dernière version native est conservée sous le tag `native-final`.
 
 | Dossier | Responsabilité |
 | --- | --- |
 | [`src/contracts`](src/contracts) | Types partagés et dates civiles |
-| [`src/storage`](src/storage) | Base chiffrée, validation, migrations et fusion |
+| [`src/storage`](src/storage) | Coffre chiffré IndexedDB, validation et fusion |
 | [`src/backup`](src/backup) | Sauvegarde portable, restauration et imports |
 | [`src/features`](src/features) | Journal, calendrier, analyses, contraception, rappels, rapports et réglages |
-| [`plugins`](plugins) | Confidentialité native et widgets Android et iOS |
-
-[SQLCipher avec Expo](https://docs.expo.dev/versions/v55.0.0/sdk/sqlite/) · [SecureStore](https://docs.expo.dev/versions/v55.0.0/sdk/securestore/) · [libsodium](https://github.com/serenity-kit/react-native-libsodium) · [Compilation Expo](https://docs.expo.dev/build/setup/)
+| [`src/platform`](src/platform) | Dialogues et fichiers du navigateur |
+| [`src/pwa`](src/pwa) et [`public`](public) | Présentation, installation, hors ligne et mises à jour |
+| [`deploy`](deploy) | Image, relais ANSM et déploiement |
 
 <p align="center"><sub>Les illustrations des fonctionnalités sont des maquettes réalisées avec des données fictives. Les captures réelles se trouvent dans <a href="docs/screenshots">docs/screenshots</a>.<br>
   Pour régénérer les illustrations : <code>python3 scripts/readme-illustrations.py</code>.</sub></p>
