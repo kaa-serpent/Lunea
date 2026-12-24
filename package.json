@@ -14,7 +14,7 @@
     "check": "npm run typecheck && npm test",
     "doctor": "npx expo-doctor",
     "dependencies:check": "expo install --check",
-    "build": "expo export --platform web",
+    "build": "expo export --platform web && node scripts/build-pwa.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

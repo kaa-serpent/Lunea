@@ -1,3 +1,4 @@
 import { registerRootComponent } from 'expo';
 import App from './App';
-registerRootComponent(App);
+import { withPwa } from './src/pwa';
+registerRootComponent(withPwa(App));

@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { simulateStandalone } from './pwa/standalone';
 
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(String(error)));
-  await page.goto('/');
+  await simulateStandalone(page);
+  await page.goto('/app/');
   await expect(page.getByRole('tab', { name: 'Journal' })).toBeVisible();
   expect(errors).toEqual([]);
 });

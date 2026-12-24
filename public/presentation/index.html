@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lunea, le journal de cycle qui reste sur votre téléphone</title>
+<meta name="description" content="Notez votre journée, repérez ce qui revient et anticipez vos prochaines règles. Gratuit, en français, sans compte. Vos données restent sur votre téléphone.">
+<meta name="theme-color" content="#9E234B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lunea">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://lunea.accesdiscret.fr/">
+<meta property="og:title" content="Lunea, le journal de cycle qui reste sur votre téléphone">
+<meta property="og:description" content="Gratuit, en français, sans compte. À installer en quelques secondes sur iPhone et Android.">
+<meta property="og:image" content="https://lunea.accesdiscret.fr/presentation/partage.jpg">
+<link rel="canonical" href="https://lunea.accesdiscret.fr/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/favicon.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/presentation/presentation.css">
+<script type="module" src="/presentation/presentation.js"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M8 7l4-4 4 4M8 10.5H6.5A1.5 1.5 0 0 0 5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+</svg>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <p class="brand"><img src="/icons/icon-192.png" width="40" height="40" alt=""><span>lunea</span></p>
+    <div class="hero-text">
+      <h1>Le journal de cycle qui vous écoute, sans jamais rien raconter.</h1>
+      <p class="lede">Notez votre journée, voyez ce qui revient, anticipez vos prochaines règles. Tout reste sur votre téléphone.</p>
+      <p class="actions">
+        <a class="button cream" href="#installer" id="cta">Installer Lunea</a>
+        <a class="quiet not-ios" href="/app/">Ouvrir sans installer</a>
+      </p>
+      <p class="facts">Gratuit, en français, sans compte.</p>
+    </div>
+    <div class="scene">
+      <!-- La lune du logo tient le téléphone à la place du calendrier. -->
+      <svg class="moon" viewBox="0 0 1024 1024" aria-hidden="true">
+        <circle class="orbit" cx="640" cy="500" r="345"/>
+        <path class="cream-fill" d="M604 146A387 387 0 1 0 880 661A303 303 0 1 1 604 146Z"/>
+        <path class="star" d="M900 96q9 48 56 57-47 9-56 57-9-48-56-57 47-9 56-57z"/>
+        <path class="star" d="M180 787q7 38 45 45-38 7-45 45-7-38-45-45 38-7 45-45z"/>
+        <path class="star" d="M176 96q5 25 30 30-25 5-30 30-5-25-30-30 25-5 30-30z"/>
+        <g class="face"><path d="M183 534c8-34 46-34 59-13M323 502c6-28 36-28 46-8M268 559c14 18 46 16 52-12"/><ellipse cx="197" cy="583" rx="30" ry="23"/><circle cx="373" cy="542" r="21"/></g>
+      </svg>
+      <img class="phone" src="/presentation/cycle.webp" width="780" height="1600" alt="Écran du journal : cercle du cycle au jour 17, prochaines règles estimées au 26 décembre">
+      <svg class="moon front" viewBox="0 0 1024 1024" aria-hidden="true"><path class="cream-fill" d="M604 146A387 387 0 1 0 880 661A303 303 0 1 1 604 146Z"/></svg>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="install" id="installer" aria-labelledby="install-title">
+  <div class="wrap">
+    <h2 id="install-title">Installer Lunea</h2>
+    <p class="intro">Sans passer par un magasin d’applications. Lunea s’ajoute à votre écran d’accueil et s’ouvre ensuite même sans connexion.</p>
+
+    <div class="embedded" id="embedded" hidden>
+      <h3>Ouvrez d’abord cette page dans <span data-browser>votre navigateur</span></h3>
+      <p>Vous êtes dans le navigateur d’une autre application, qui ne permet pas l’installation. Ouvrez son menu <strong>•••</strong> ou <strong>⋮</strong>, puis choisissez « Ouvrir dans <span data-browser>votre navigateur</span> » ou « Ouvrir dans le navigateur ».</p>
+      <p>Vous pouvez aussi copier l’adresse :</p>
+      <p class="address"><span data-address>lunea.accesdiscret.fr</span><button type="button" class="button small" data-copy>Copier</button></p>
+    </div>
+
+    <div id="guides">
+      <div class="tabs" role="group" aria-label="Votre appareil" hidden>
+        <button type="button" data-tab="ios">iPhone</button><button type="button" data-tab="android">Android</button><button type="button" data-tab="computer">Ordinateur</button>
+      </div>
+
+      <div class="guide" data-guide="ios">
+        <h3>Sur iPhone et iPad</h3>
+        <ol class="steps">
+          <li><svg aria-hidden="true"><use href="#i-globe"/></svg><div><strong>Ouvrez cette page dans Safari</strong><p>Si vous y êtes déjà, passez à la suite.</p></div></li>
+          <li><svg aria-hidden="true"><use href="#i-share"/></svg><div><strong>Touchez Partager</strong><p>Le bouton est en bas de l’écran ou à côté de l’adresse. S’il n’apparaît pas, ouvrez le menu •••.</p></div></li>
+          <li><svg aria-hidden="true"><use href="#i-add"/></svg><div><strong>Choisissez « Sur l’écran d’accueil »</strong><p>Faites défiler la liste si besoin. Si une option propose d’ouvrir la page comme une app, laissez-la activée.</p></div></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Touchez « Ajouter »</strong><p>Commencez votre journal depuis l’icône Lunea, pas dans Safari : les deux peuvent garder des données séparées.</p></div></li>
+        </ol>
+      </div>
+
+      <div class="guide" data-guide="android">
+        <h3>Sur Android</h3>
+        <div class="prompt" id="prompt" hidden>
+          <button type="button" class="button" id="install">Installer Lunea</button>
+          <p>Votre téléphone vous demandera de confirmer. Si rien ne se passe, suivez ces étapes.</p>
+        </div>
+        <p class="done" id="done" role="status" hidden>Lunea est installée. Ouvrez-la depuis votre écran d’accueil.</p>
+        <ol class="steps">
+          <li><svg aria-hidden="true"><use href="#i-globe"/></svg><div><strong>Ouvrez cette page dans Chrome</strong><p>Si vous y êtes déjà, passez à la suite.</p></div></li>
+          <li><svg aria-hidden="true"><use href="#i-dots"/></svg><div><strong>Ouvrez le menu ⋮</strong><p>Il se trouve en haut à droite, à côté de l’adresse.</p></div></li>
+          <li><svg aria-hidden="true"><use href="#i-add"/></svg><div><strong>Choisissez « Ajouter à l’écran d’accueil »</strong><p>Selon votre version, l’entrée s’appelle aussi « Installer l’application ».</p></div></li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><strong>Confirmez avec « Installer »</strong><p>Lunea apparaît avec vos autres applications.</p></div></li>
+        </ol>
+      </div>
+
+      <div class="guide" data-guide="computer">
+        <h3>Depuis un ordinateur</h3>
+        <div class="desk">
+          <img src="/presentation/qr.svg" width="176" height="176" alt="QR code vers lunea.accesdiscret.fr">
+          <div>
+            <p><strong>Lunea se vit sur le téléphone.</strong> Scannez ce code avec l’appareil photo, ou tapez cette adresse dans Safari ou Chrome :</p>
+            <p class="address"><span data-address>lunea.accesdiscret.fr</span><button type="button" class="button small" data-copy>Copier</button></p>
+            <p class="small-text">Vous pouvez aussi <a href="/app/">utiliser Lunea dans ce navigateur</a>. Le journal reste alors sur cet ordinateur : il n’est pas synchronisé avec votre téléphone.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" aria-label="Ce que fait Lunea">
+  <div class="wrap">
+    <article class="feature">
+      <div><h2>Comment se passe ma journée ?</h2>
+        <p>Flux, douleur, fatigue, humeur, sommeil : quelques touches suffisent. Ajoutez une note ou vos propres observations.</p>
+        <p>Vous n’avez rien noté ? Lunea ne le compte pas comme un jour sans symptôme.</p></div>
+      <div class="shot"><img src="/presentation/ressenti.webp" loading="lazy" width="780" height="1600" alt="Écran de saisie du ressenti : douleur, mal de tête et fatigue, chacun absent, léger, modéré ou fort"></div>
+    </article>
+    <article class="feature">
+      <div><h2>Quand pourraient commencer mes prochaines règles ?</h2>
+        <p>Le calendrier montre les jours possibles, avec leur marge d’incertitude. Il s’affine avec les cycles que vous notez.</p>
+        <p class="caution">Ces dates sont des estimations. Elles ne servent ni de contraception, ni à confirmer une ovulation.</p></div>
+      <div class="shot"><img src="/presentation/calendrier.webp" loading="lazy" width="780" height="1600" alt="Calendrier de décembre avec les phases estimées et les jours de règles possibles"></div>
+    </article>
+    <article class="feature">
+      <div><h2>Est-ce que ça revient à chaque cycle ?</h2>
+        <p>Durée des cycles, symptômes par phase, évolution d’une période à l’autre : vos tendances sont calculées sur le téléphone.</p>
+        <p>De quoi préparer une consultation avec des dates plutôt que des souvenirs.</p></div>
+      <div class="shot"><img src="/presentation/tendances.webp" loading="lazy" width="780" height="1600" alt="Écran des analyses : trois cycles de 27, 30 et 27 jours"></div>
+    </article>
+
+    <div class="more">
+      <h2>Et aussi</h2>
+      <dl>
+        <div><dt>Carte des douleurs</dt><dd>Touchez une silhouette pour situer ce qui fait mal.</dd></div>
+        <div><dt>Contraception</dt><dd>Un comparateur des méthodes, y compris masculines.</dd></div>
+        <div><dt>Fiches santé</dt><dd>Cycle, endométriose, SOPK, périménopause, et quand consulter.</dd></div>
+        <div><dt>Suivi sans règles</dt><dd>Masquez le cercle et les prévisions, gardez le journal.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="privacy" aria-labelledby="privacy-title">
+  <div class="wrap">
+    <h2 id="privacy-title">Votre journal ne quitte pas votre téléphone.</h2>
+    <p class="intro">Pas de compte, pas de publicité, pas de mesure d’audience. Ce que vous notez n’est jamais envoyé à un serveur. Comme pour tout site, l’hébergeur voit l’adresse IP qui charge l’app, mais rien de votre journal.</p>
+    <div class="pair">
+      <div class="duty">
+        <h3>La contrepartie : c’est vous qui le gardez</h3>
+        <p>Effacer les données du navigateur ou supprimer l’app supprime aussi votre journal. Personne ne pourra le récupérer à votre place.</p>
+      </div>
+      <div class="duty">
+        <h3>Faites des sauvegardes</h3>
+        <p>Dans Lunea, ouvrez <strong>Plus, puis Sauvegardes</strong> pour exporter une copie chiffrée. Rangez-la ailleurs que sur ce téléphone et gardez sa phrase secrète à part.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="know" aria-labelledby="know-title">
+  <div class="wrap">
+    <h2 id="know-title">À savoir avant de commencer</h2>
+    <dl>
+      <div><dt>Ni dispositif médical, ni contraception</dt><dd>Lunea est un journal. Elle ne pose pas de diagnostic et ne remplace pas une consultation.</dd></div>
+      <div><dt>Notifications</dt><dd>Au mieux sur Android : le téléphone choisit le moment, sans horaire garanti. Il n’y en a pas sur iPhone.</dd></div>
+      <div><dt>Mises à jour</dt><dd>Lunea vous prévient quand une version est prête. Vous choisissez quand l’appliquer.</dd></div>
+    </dl>
+    <p class="actions"><a class="button" href="#installer">Installer Lunea</a></p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p>Écrans réels de l’app, avec des données fictives.</p>
+  <p><a href="https://github.com/kaa-serpent/Lunea" rel="noopener">Code source de Lunea</a></p>
+</div></footer>
+</body>
+</html>
