@@ -19,7 +19,7 @@ Lots A à G intégrés, données fictives uniquement. **Aucun essai sur un vrai 
 
 - **Verrouillage :** activation, mauvaise phrase, changement, retrait, phrase oubliée et effacement complet sont essayés dans l'app exportée. La mise en arrière-plan et le clavier du téléphone sont simulés.
 - **Relecture indépendante :** aucun défaut bloquant, quatre importants et cinq mineurs, tous corrigés. Les plus graves : la saisie du matin remplaçait celle de la veille si l'app était restée ouverte, et une saisie non enregistrée disparaissait si le téléphone fermait l'app.
-- **Échec non expliqué :** l'essai « un brouillon commencé avant minuit » a échoué une fois sous WebKit, puis n'a jamais échoué de nouveau dans plus de 400 essais.
+- **Échec non expliqué :** l'essai « un brouillon commencé avant minuit » a échoué une fois sous WebKit, puis a réussi 54 fois de suite, dont 33 sous WebKit.
 
 **Non vérifié :** double retour Android avec un brouillon, notifications Android réelles, ajout du calendrier et impression sur téléphone, installation réelle, mode avion, partage de fichiers, durée d'Argon2id sur téléphone, lecteurs d'écran et conservation après sept jours sans ouverture. La liste complète est dans la section 7 de [PLAN-PWA.md](PLAN-PWA.md).
 
