@@ -16,6 +16,21 @@ export interface VaultOptions {
   wait?: number;
 }
 
+/**
+ * Above every revision seen in the store, damaged or not. A missing current state is assumed to have followed
+ * the previous one. Absurd values left by damage are ignored: they would exhaust the counter.
+ */
+function nextRevision(stored: Stored): number {
+  const known = (value: unknown) => {
+    const revision = (value as { revision?: unknown } | null | undefined)?.revision;
+    return typeof revision === 'number' && Number.isSafeInteger(revision) && revision >= 0 && revision < 2 ** 50 ? revision : -1;
+  };
+  return Math.max(known(stored.current), known(stored.previous) + 1) + 1;
+}
+function checkLength(phrase: string): void {
+  if (Array.from(phrase.normalize('NFC')).length < MIN_PHRASE) throw new StorageError('phrase', `La phrase de verrouillage doit contenir au moins ${MIN_PHRASE} caractères.`);
+}
+
 export function createVault({ derive, name = 'lunea', wait = 10_000 }: VaultOptions): Vault {
   /** Data key of a phrase-locked journal, in memory only. */
   let session: DataKey | undefined;
@@ -90,8 +105,7 @@ export function createVault({ derive, name = 'lunea', wait = 10_000 }: VaultOpti
   }
   /** New unprotected key, nothing kept. The revision keeps growing so that older previews stay refused. */
   async function wipe(stored: Stored, data: DataSnapshot, since: number): Promise<void> {
-    const last = (stored.current as { revision?: unknown } | null | undefined)?.revision;
-    const revision = typeof last === 'number' && Number.isSafeInteger(last + 1) && last >= 0 ? last + 1 : 1;
+    const revision = nextRevision(stored);
     const ring = await createFreeRing();
     await commit(stored, { ring, current: await seal(ring, revision, data) }, since);
     session = undefined;
@@ -107,6 +121,35 @@ export function createVault({ derive, name = 'lunea', wait = 10_000 }: VaultOpti
       previous = await seal(key, older.revision, await unseal(from ?? keyOf(parseRing(stored.ring)), older));
     } catch { /* No former generation, or a damaged one that its lost key would not help to repair. */ }
     await commit(stored, { ring, current, previous }, since);
+  }
+  /** Proves the phrase, then replaces the key once alone, if the lock has not changed meanwhile. */
+  async function replaceLock(phrase: string, create: () => Promise<{ ring: Ring; key: DataKey }>, swapped: (key: DataKey) => void): Promise<void> {
+    const since = epoch;
+    const before = await load(), old = before.empty ? undefined : parseRing(before.ring);
+    if (old?.kind !== 'phrase') throw new StorageError('conflict', 'Le verrouillage n’est pas activé.');
+    const from = await openPhraseRing(old, phrase, derive);
+    // Slow for a phrase: done before holding up the other windows.
+    const { ring, key } = await create();
+    await exclusive(async () => {
+      const stored = await load();
+      if (stored.empty || parseRing(stored.ring).keyId !== old.keyId) throw new StorageError('conflict');
+      await rekey(stored, from, ring, key, since);
+      if (epoch === since) swapped(key);
+    });
+  }
+  /** Reads the previous generation, only if the current one is damaged. */
+  async function recoverable(stored: Stored): Promise<{ key: DataKey; data: DataSnapshot }> {
+    const damaged = await decode(stored).then(() => false, error => {
+      if (storageError(error).code === 'unreadable') return true;
+      throw error;
+    });
+    if (!damaged) throw new StorageError('conflict', 'Le journal est lisible : aucune récupération n’est nécessaire.');
+    const key = keyOf(parseRing(stored.ring));
+    try { return { key, data: await unseal(key, parseState(stored.previous)) }; }
+    catch (error) {
+      if (storageError(error).code !== 'unreadable') throw error;
+      throw new StorageError('unreadable', 'Aucune version précédente utilisable. Les données enregistrées sont conservées telles quelles.');
+    }
   }
 
   async function state(): Promise<VaultState> {
@@ -143,7 +186,7 @@ export function createVault({ derive, name = 'lunea', wait = 10_000 }: VaultOpti
     },
     lock() { epoch += 1; session = undefined; },
     async enableLock(phrase) {
-      if (Array.from(phrase.normalize('NFC')).length < MIN_PHRASE) throw new StorageError('phrase', `La phrase de verrouillage doit contenir au moins ${MIN_PHRASE} caractères.`);
+      checkLength(phrase);
       const since = epoch;
       // Refuses before the slow derivation; checked again once alone.
       const free = async () => {
@@ -159,18 +202,31 @@ export function createVault({ derive, name = 'lunea', wait = 10_000 }: VaultOpti
         if (epoch === since) session = key;
       });
     },
-    async disableLock(phrase) {
-      const since = epoch, before = await load();
-      const old = before.empty ? undefined : parseRing(before.ring);
-      if (old?.kind !== 'phrase') throw new StorageError('conflict', 'Le verrouillage n’est pas activé.');
-      const key = await openPhraseRing(old, phrase, derive);
+    disableLock: phrase => replaceLock(phrase, async () => {
+      const ring = await createFreeRing();
+      return { ring, key: ring };
+    }, () => { session = undefined; }),
+    async changePhrase(current, next) {
+      checkLength(next);
+      // A tab that was locked stays locked.
+      await replaceLock(current, () => createPhraseRing(next, derive), key => { if (session) session = key; });
+    },
+    async canRecover() {
+      try { await recoverable(await load()); return true; }
+      catch (error) {
+        const known = storageError(error);
+        if (['locked', 'unreadable', 'conflict'].includes(known.code)) return false;
+        throw known;
+      }
+    },
+    async recoverPrevious() {
+      const since = epoch;
       await exclusive(async () => {
-        const stored = await load();
-        if (parseRing(stored.ring).keyId !== old.keyId) throw new StorageError('conflict');
-        const ring = await createFreeRing();
-        await rekey(stored, key, ring, ring, since);
-        session = undefined;
+        const stored = await load(), { key, data } = await recoverable(stored), revision = nextRevision(stored);
+        // Both generations are written again, so that a good one remains behind the current one.
+        await commit(stored, { current: await seal(key, revision + 1, data), previous: await seal(key, revision, data) }, since);
       });
+      return open();
     },
     eraseForgotten: () => exclusive(async () => {
       const current = await state();

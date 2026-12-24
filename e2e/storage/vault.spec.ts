@@ -252,15 +252,19 @@ test('lock() pendant une opération ne laisse ni clé ni dépôt utilisable', as
   }, PHRASE)).toEqual(['locked', 'locked']);
 });
 
-for (const action of ['enableLock', 'disableLock'] as const) {
+/** Calls in the page the operation under test; `next` only serves to change the phrase. */
+const run = (page: Page, action: 'enableLock' | 'disableLock' | 'changePhrase', phrase: string, next = '') =>
+  page.evaluate(([name, first, second]) => coffre.outcome(name === 'changePhrase' ? coffre.vault.changePhrase(first, second) : coffre.vault[name](first)), [action, phrase, next] as const);
+
+for (const action of ['enableLock', 'disableLock', 'changePhrase'] as const) {
   test(`${action} annulé à chaque étape de la transaction laisse l’ancien état intact`, async ({ ouvrir }) => {
     const page = await ouvrir();
     await save(page, '2026-01-01', 'a');
     await save(page, '2026-01-02', 'b');
-    if (action === 'disableLock') await enable(page);
+    if (action !== 'enableLock') await enable(page);
     const before = await dump(page);
     for (const step of [1, 2, 3]) {
-      const result = await page.evaluate(async ([name, phrase, at]) => {
+      const result = await page.evaluate(async ([name, phrase, next, at]) => {
         const put = IDBObjectStore.prototype.put;
         let count = 0;
         IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: any[]) {
@@ -268,10 +272,10 @@ for (const action of ['enableLock', 'disableLock'] as const) {
           if (++count === at) this.transaction.abort();
           return request;
         } as typeof put;
-        const outcome = await coffre.outcome(coffre.vault[name](phrase));
+        const outcome = await coffre.outcome(coffre.vault[name](phrase, next));
         IDBObjectStore.prototype.put = put;
         return outcome;
-      }, [action, PHRASE, step] as const);
+      }, [action, PHRASE, OTHER, step] as const);
       expect(result).toMatch(/^failed : /);
       expect(await dump(page)).toBe(before);
       expect(await notes(page)).toEqual(['2026-01-01=a', '2026-01-02=b']);
@@ -283,17 +287,22 @@ for (const action of ['enableLock', 'disableLock'] as const) {
     let page = await ouvrir();
     await save(page, '2026-01-01', 'a');
     await save(page, '2026-01-02', 'b');
-    if (action === 'disableLock') await enable(page);
+    if (action !== 'enableLock') await enable(page);
     const seen = new Set<string>();
+    let phrase = PHRASE;
     // -1: frozen inside the transaction, after the second write. Others: closed after that many milliseconds.
     for (const delay of [-1, 0, 20, 60, 100, 140, 180, 220, 260, 320, 400, 600]) {
-      const kind = await page.evaluate(async () => (await coffre.raw('readonly', store => store.get('trousseau'))).kind);
-      if (kind !== (action === 'enableLock' ? 'free' : 'phrase')) {
-        await page.evaluate(([name, phrase]) => coffre.vault[name](phrase), [action === 'enableLock' ? 'disableLock' : 'enableLock', PHRASE] as const);
+      // Back to the state the operation starts from.
+      if (action === 'enableLock') {
+        const locked = await page.evaluate(async () => (await coffre.raw('readonly', store => store.get('trousseau'))).kind === 'phrase');
+        if (locked) expect(await run(page, 'disableLock', PHRASE)).toBe('ok');
+      } else if (await page.evaluate(async () => (await coffre.raw('readonly', store => store.get('trousseau'))).kind === 'free')) {
+        expect(await enable(page)).toBe('ok');
       }
+      const next = phrase === PHRASE ? OTHER : PHRASE;
       const before = await dump(page);
       const reached = page.waitForEvent('console', { predicate: message => message.text() === 'écriture', timeout: 5_000 }).catch(() => null);
-      void page.evaluate(([name, phrase, freeze]) => {
+      void page.evaluate(([name, first, second, freeze]) => {
         if (freeze) {
           const put = IDBObjectStore.prototype.put;
           let count = 0;
@@ -303,14 +312,14 @@ for (const action of ['enableLock', 'disableLock'] as const) {
             return request;
           } as typeof put;
         }
-        return coffre.outcome(coffre.vault[name](phrase));
-      }, [action, PHRASE, delay < 0] as const).catch(() => undefined);
+        return coffre.outcome(coffre.vault[name](first, second));
+      }, [action, phrase, next, delay < 0] as const).catch(() => undefined);
       if (delay < 0) expect(await reached, 'la transaction n’a pas été atteinte').not.toBeNull();
       else await page.waitForTimeout(delay);
       await page.close();
       page = await ouvrir();
       const now = await state(page), after = await dump(page);
-      seen.add(now);
+      seen.add(after === before ? 'ancien' : 'nouveau');
       if (delay < 0) expect(after).toBe(before);
       // Untouched, or entirely new: no former record beside a new key.
       if (after !== before) {
@@ -318,7 +327,14 @@ for (const action of ['enableLock', 'disableLock'] as const) {
         for (const [key, value] of next) expect(value.keyId, key).not.toBe(former[0][1].keyId);
       }
       expect(['open', 'locked']).toContain(now);
-      if (now === 'locked') expect(await unlock(page)).toBe('ok');
+      if (action === 'changePhrase') {
+        // Exactly one of the two phrases opens the journal.
+        expect(now).toBe('locked');
+        const [valid, refused] = after === before ? [phrase, next] : [next, phrase];
+        expect(await unlock(page, refused)).toMatch(/^phrase : /);
+        phrase = valid;
+      }
+      if (now === 'locked') expect(await unlock(page, phrase)).toBe('ok');
       expect(await notes(page)).toEqual(['2026-01-01=a', '2026-01-02=b']);
     }
     test.info().annotations.push({ type: 'états observés', description: [...seen].join(', ') });
@@ -465,4 +481,175 @@ test('l’application exportée retrouve la journée enregistrée après recharg
   await expect(page.getByRole('tab', { name: 'Journal' })).toBeVisible();
   // The test page reads, through its own copy of the vault, what the application stored.
   expect(await notes(await ouvrir())).toHaveLength(1);
+});
+
+test('change la phrase sans jamais enregistrer de journal non protégé', async ({ ouvrir }) => {
+  const [page, other, closed] = [await ouvrir(), await ouvrir(), await ouvrir()];
+  const change = (target: Page, current: string, next: string) => run(target, 'changePhrase', current, next);
+  await save(page, '2026-01-01', NOTE);
+  expect(await change(page, PHRASE, OTHER)).toContain('n’est pas activé');
+  await enable(page);
+  await save(page, '2026-01-02', NOTE);
+  const before = await dump(page);
+  expect(await change(page, OTHER, 'troisième phrase')).toMatch(/^phrase : Phrase de verrouillage incorrecte/);
+  expect(await change(page, PHRASE, 'court')).toMatch(/^phrase : .*au moins 8 caractères/);
+  expect(await dump(page)).toBe(before);
+
+  expect(await unlock(other)).toBe('ok');
+  for (const target of [page, other]) await target.evaluate(async () => { window.depot = await coffre.vault.open(); });
+  await other.evaluate(() => { window.signal = 0; coffre.vault.onExternalChange(() => { window.signal += 1; }); });
+  // Every key written during the change is a wrapped one.
+  const kinds = await page.evaluate(async ([current, next]) => {
+    const put = IDBObjectStore.prototype.put, seen: string[] = [];
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: any[]) {
+      if (args[1] === 'trousseau') seen.push(args[0].kind);
+      return (put as any).apply(this, args);
+    } as typeof put;
+    await coffre.vault.changePhrase(current, next);
+    IDBObjectStore.prototype.put = put;
+    return seen;
+  }, [PHRASE, OTHER]);
+  expect(kinds).toEqual(['phrase']);
+  const text = await dump(page);
+  for (const [key, value] of JSON.parse(before)) expect(text, key).not.toContain(value.cipher ?? value.wrapped);
+  for (const [, value] of JSON.parse(before)) expect(text).not.toContain(value.keyId);
+
+  // This tab goes on, its open repository included; the other one must ask for the new phrase.
+  expect(await page.evaluate(() => coffre.outcome(window.depot.saveEntry(coffre.entry('2026-01-03'))))).toBe('ok');
+  await expect.poll(() => other.evaluate(() => window.signal)).toBeGreaterThan(0);
+  expect(await state(other)).toBe('locked');
+  expect(await other.evaluate(() => coffre.outcome(window.depot.snapshot()))).toMatch(/^locked : /);
+  expect(await other.evaluate(() => coffre.outcome(window.depot.saveEntry(coffre.entry('2026-01-04'))))).toMatch(/^locked : /);
+  expect(await unlock(other, PHRASE)).toMatch(/^phrase : /);
+  expect(await unlock(other, OTHER)).toBe('ok');
+  expect(await notes(other)).toHaveLength(3);
+
+  // From a locked tab, the change succeeds without opening the journal there.
+  expect(await change(closed, OTHER, PHRASE)).toBe('ok');
+  expect(await state(closed)).toBe('locked');
+  expect(await unlock(closed)).toBe('ok');
+});
+
+/** Damages the current state from outside the vault, as a storage failure would. */
+const damage = (page: Page, kind: 'altéré' | 'absent' | 'révision' = 'altéré', key = 'courant') => page.evaluate(async ([how, name]) => {
+  const value = await coffre.raw('readonly', store => store.get(name));
+  if (how === 'altéré') value.cipher[0] ^= 1;
+  if (how === 'révision') value.revision = Number.MAX_SAFE_INTEGER - 1;
+  if (how === 'absent') await coffre.raw('readwrite', store => store.delete(name));
+  else await coffre.raw('readwrite', store => store.put(value, name));
+}, [kind, key] as const);
+const canRecover = (page: Page) => page.evaluate(() => coffre.vault.canRecover());
+const recover = (page: Page) => page.evaluate(() => coffre.outcome(coffre.vault.recoverPrevious()));
+const revision = (page: Page) => page.evaluate(async () => (await (await coffre.vault.open()).snapshot()).revision);
+
+for (const kind of ['altéré', 'absent', 'révision'] as const) {
+  test(`récupère la génération précédente quand l’état courant est ${kind === 'révision' ? 'de révision altérée' : kind}`, async ({ ouvrir }) => {
+    const page = await ouvrir();
+    await save(page, '2026-01-01', 'a');
+    await save(page, '2026-01-02', 'b');
+    const last = await revision(page);
+    await damage(page, kind);
+    expect(await canRecover(page)).toBe(true);
+    expect(await recover(page)).toBe('ok');
+    expect(await revision(page)).toBeGreaterThan(last);
+    expect(await notes(page)).toEqual(['2026-01-01=a']);
+    // A good generation remains, and the journal can be used again after a reload.
+    await page.reload();
+    await damage(page);
+    expect(await recover(page)).toBe('ok');
+    await save(page, '2026-01-03', 'c');
+    expect(await notes(page)).toEqual(['2026-01-01=a', '2026-01-03=c']);
+  });
+}
+
+test('refuse de récupérer, sans écrire, quand ce n’est pas possible', async ({ ouvrir }) => {
+  const page = await ouvrir();
+  const refused = async (pattern: RegExp) => {
+    const before = await dump(page);
+    expect(await canRecover(page)).toBe(false);
+    expect(await recover(page)).toMatch(pattern);
+    expect(await dump(page)).toBe(before);
+  };
+  await page.evaluate(() => coffre.vault.state());
+  await refused(/^conflict : .*lisible/);
+  await save(page, '2026-01-01', 'a');
+  await refused(/^conflict : .*lisible/);
+  await damage(page);
+  await refused(/^unreadable : Aucune version précédente/);
+  await page.evaluate(() => coffre.vault.eraseForgotten());
+  await save(page, '2026-01-01', 'a');
+  await save(page, '2026-01-02', 'b');
+  await damage(page, 'altéré', 'precedent');
+  await refused(/^conflict : .*lisible/);
+  await damage(page);
+  await refused(/^unreadable : Aucune version précédente/);
+  await damage(page, 'absent', 'trousseau');
+  await refused(/^unreadable : /);
+});
+
+test('récupère un journal verrouillé après la phrase, jamais avant', async ({ ouvrir }) => {
+  const page = await ouvrir();
+  await save(page, '2026-01-01', NOTE);
+  await save(page, '2026-01-02', 'b');
+  await enable(page);
+  await damage(page);
+  await page.reload();
+  const before = await dump(page);
+  expect(await state(page)).toBe('locked');
+  expect(await canRecover(page)).toBe(false);
+  expect(await recover(page)).toMatch(/^locked : /);
+  expect(await unlock(page, OTHER)).toMatch(/^phrase : /);
+  expect(await recover(page)).toMatch(/^locked : /);
+  expect(await unlock(page)).toMatch(/^unreadable : /);
+  expect(await state(page)).toBe('unreadable');
+  expect(await dump(page)).toBe(before);
+  expect(await canRecover(page)).toBe(true);
+  expect(await recover(page)).toBe('ok');
+  expect(await notes(page)).toEqual([`2026-01-01=${NOTE}`]);
+  expect(await dump(page)).not.toContain('CryptoKey');
+  await page.reload();
+  expect(await state(page)).toBe('locked');
+  expect(await unlock(page)).toBe('ok');
+});
+
+test('récupération interrompue à chaque écriture : rien ne change et elle reste possible', async ({ ouvrir }) => {
+  let page = await ouvrir();
+  await save(page, '2026-01-01', 'a');
+  await save(page, '2026-01-02', 'b');
+  await damage(page);
+  const before = await dump(page);
+  for (const at of [1, 2]) {
+    expect(await page.evaluate(async step => {
+      const put = IDBObjectStore.prototype.put;
+      let count = 0;
+      IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: any[]) {
+        const request = (put as any).apply(this, args);
+        if (++count === step) this.transaction.abort();
+        return request;
+      } as typeof put;
+      const outcome = await coffre.outcome(coffre.vault.recoverPrevious());
+      IDBObjectStore.prototype.put = put;
+      return outcome;
+    }, at)).toMatch(/^failed : /);
+    expect(await dump(page)).toBe(before);
+    // Then the page itself disappears, frozen just after that write.
+    const reached = page.waitForEvent('console', { predicate: message => message.text() === 'écriture', timeout: 5_000 });
+    void page.evaluate(step => {
+      const put = IDBObjectStore.prototype.put;
+      let count = 0;
+      IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: any[]) {
+        const request = (put as any).apply(this, args);
+        if (++count === step) { console.log('écriture'); for (;;); }
+        return request;
+      } as typeof put;
+      return coffre.outcome(coffre.vault.recoverPrevious());
+    }, at).catch(() => undefined);
+    await reached;
+    await page.close();
+    page = await ouvrir();
+    expect(await dump(page)).toBe(before);
+    expect(await canRecover(page)).toBe(true);
+  }
+  expect(await recover(page)).toBe('ok');
+  expect(await notes(page)).toEqual(['2026-01-01=a']);
 });
