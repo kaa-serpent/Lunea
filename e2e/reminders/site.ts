@@ -18,7 +18,8 @@ export const test = base.extend<{ problems: void }, { origin: string }>({
         response.writeHead(200, { 'Content-Type': relay.type }).end(relay.body);
         return;
       }
-      const source = await fetch(upstream + request.url);
+      // The upstream server may close an idle connection just as it is reused.
+      const source = await fetch(upstream + request.url).catch(() => fetch(upstream + request.url));
       response.writeHead(source.status, { 'Content-Type': source.headers.get('content-type') ?? 'text/plain', 'Content-Security-Policy': policy, 'X-Content-Type-Options': 'nosniff' });
       response.end(Buffer.from(await source.arrayBuffer()));
     });

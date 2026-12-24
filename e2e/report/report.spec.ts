@@ -8,12 +8,17 @@ async function prepare(page: Page) {
   // Headless browsers open no print window: the call is recorded instead.
   await page.addInitScript(() => { Object.assign(window, { prints: 0 }); window.print = () => { (window as unknown as { prints: number }).prints++; }; });
   await page.goto('/app/');
-  await page.getByLabel(/^Notes/).first().fill(note);
+  // Under load, Playwright's WebKit sometimes loses the focus before typing: no input event reaches the page.
+  await expect(async () => {
+    await page.getByLabel(/^Notes/).first().fill(note);
+    await expect(page.getByLabel(/^Notes/).first()).toHaveValue(note, { timeout: 500 });
+  }).toPass();
   await page.getByRole('button', { name: /^Enregistrer/ }).first().click();
   await expect(page.getByRole('alertdialog')).toContainText('Journal enregistré');
   await page.getByRole('button', { name: 'OK' }).click();
   await openTool(page, /Rapport/);
   await page.getByRole('switch', { name: 'Inclure les notes' }).click();
+  await expect(page.getByRole('switch', { name: 'Inclure les notes' })).toBeChecked();
 }
 
 test('imprime seulement le rapport, sur fond clair, puis n’en garde rien', async ({ page, browserName }) => {
