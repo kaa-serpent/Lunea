@@ -117,7 +117,7 @@ Clair, Prune ou Sombre, ou le thème de votre téléphone. Les rapports imprimé
 
 ## Vos données restent les vôtres
 
-<img src="docs/readme/donnees.svg" width="100%" alt="Journal chiffré sur l’appareil, sans serveur ni compte, sauvegarde chiffrée .lunea pour changer de téléphone et import depuis Clue, Flo, Drip, Natural Cycles ou un fichier CSV">
+<img src="docs/readme/donnees.svg" width="100%" alt="Journal chiffré sur l’appareil, sans envoi ni compte, sauvegarde chiffrée .lunea pour changer de téléphone et import depuis Clue, Flo, Drip, Natural Cycles ou un fichier CSV">
 
 Le journal est enregistré automatiquement dans le stockage du navigateur, sur l’appareil, et toutes les analyses sont calculées localement. Rien n’est synchronisé : l’hébergeur et Cloudflare voient l’adresse IP qui charge l’application, jamais le journal.
 

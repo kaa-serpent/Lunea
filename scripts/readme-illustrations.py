@@ -768,7 +768,7 @@ def donnees():
         s += lock_glyph(cx, 160, C['accent'], 2.6)
         s += t(cx, 262, 'Journal chiffré', 15, C['ink'], 700, 'middle')
         s += t(cx, 280, 'sur cet appareil', 12, C['muted'], 400, 'middle')
-        s += chips(cx - 76, 302, ['Sans compte', 'Hors ligne'], (), 10.5, 6, h=24, pad=9)
+        s += chips(cx - 86, 302, ['Sans compte', 'Hors ligne'], (), 10.5, 6, h=24, pad=9)
         return s
     body += phone(340, 46, 200, 400, inner)
     # gauche : pas de serveur
@@ -776,7 +776,7 @@ def donnees():
     cloud = ('<path d="M{0},{1} a20,20 0 0 1 4,-39 a26,26 0 0 1 49,-6 a19,19 0 0 1 17,45 z" fill="#FFFFFF" stroke="#C9B8C6" stroke-width="2.5"/>')
     body += card(lx, 70, 250, 120, cloud.format(lx + 40, 150) +
                  f'<path d="M{lx + 52},{106} l50,48" stroke="{C["accent"]}" stroke-width="3.5" stroke-linecap="round"/>' +
-                 t(lx + 134, 108, 'Aucun serveur', 13, C['ink'], 700) + t(lx + 134, 126, 'Aucun compte', 13, C['ink'], 700) +
+                 t(lx + 134, 108, 'Aucun envoi', 13, C['ink'], 700) + t(lx + 134, 126, 'Aucun compte', 13, C['ink'], 700) +
                  t(lx + 134, 144, 'Aucune pub', 13, C['ink'], 700) + t(lx + 134, 162, 'Aucun traceur', 13, C['ink'], 700))
     srcs = ['Clue', 'Flo', 'Drip', 'Natural Cycles', 'CSV']
     c = t(lx + 18, 240, 'Importer votre historique', 13, C['ink'], 700)
