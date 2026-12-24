@@ -8,8 +8,8 @@ Application web installable, gratuite, locale, sans compte ni abonnement. Les mo
 
 Le travail se fait sur la branche `pwa`, selon [PLAN-PWA.md](../PLAN-PWA.md), qui tient l'avancement des lots. `main` contient encore l'application native. Rien n'est en ligne.
 
-- **Intégrés :** socle web, coffre chiffré, sauvegardes, présentation et hors ligne, hébergement.
-- **En cours :** écran de verrouillage, réglages et navigation (lot F) ; rappels, rapport et ANSM (lot G). Tant qu'ils ne sont pas intégrés, les textes de ces écrans peuvent encore décrire l'app native.
+- **Intégrés :** socle web, coffre chiffré, sauvegardes, présentation et hors ligne, hébergement, rappels, rapport et ANSM.
+- **En cours :** écran de verrouillage, réglages et navigation (lot F). Tant qu'il n'est pas intégré, les rappels ne sont pas entièrement branchés et les réglages peuvent encore décrire l'app native.
 - **Ensuite :** recette, relecture indépendante, préproduction, essais sur de vrais téléphones.
 
 ## Où reprendre

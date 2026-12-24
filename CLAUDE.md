@@ -33,6 +33,7 @@ The migration from the native apps follows `PLAN-PWA.md` (branch `pwa`). The las
 
 - `Alert.alert()` and `BackHandler` do nothing: use `showDialog` and the History API.
 - `accessibilityState` is ignored: use `aria-*` props, and `pressedState()` for toggle buttons.
+- Never set `keyboardDismissMode="on-drag"`: any scroll, even the browser revealing the focused field, closes the keyboard.
 - Metro emits classic scripts: a dependency using `import.meta` breaks the whole app at load time although the export succeeds. Always run the e2e tests.
 
 ## E2E traps
