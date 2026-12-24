@@ -1,5 +1,25 @@
 # Validation de Lunea
 
+## 24 décembre 2026 · Application web (branche `pwa`)
+
+Version `4c0d5a3`, données fictives uniquement. **Aucun essai sur un vrai iPhone ou Android pour l'instant.**
+
+| Contrôle | Résultat |
+| --- | --- |
+| Tests unitaires | 128 réussis |
+| Parcours Playwright, Chromium (Pixel 7) et WebKit (iPhone 14) sur Mac | 118 réussis, 4 ignorés car propres à l'autre plateforme |
+| Mêmes parcours dans GitHub Actions (Linux) | Réussis, sauf la fermeture brutale d'une page figée, non essayée avec WebKit |
+| Image Docker dans GitHub Actions | 29 contrôles HTTP réussis, relais essayé avec un faux serveur ANSM |
+| Déploiement et retour arrière | 34 essais réussis sur un **système simulé** |
+
+- **Persistance :** le journal est retrouvé après rechargement et après fermeture complète du navigateur, avec un profil enregistré sur disque.
+- **Navigation privée :** WebKit perd le journal en cours d'usage (8 essais sur 8, contre aucun sur 8 avec un profil sur disque). Lunea ne doit pas être utilisée ainsi.
+- **Hors ligne :** l'app se recharge et prépare une sauvegarde, serveur arrêté.
+
+**Non vérifié :** installation réelle, mode avion, partage de fichiers, durée d'Argon2id sur téléphone, lecteurs d'écran et conservation après sept jours sans ouverture. La liste complète est dans la section 7 de [PLAN-PWA.md](PLAN-PWA.md).
+
+> Les sections suivantes concernent l'ancienne application native (tag `native-final`). Elles ne valident pas la version web.
+
 ## 14 décembre 2026 · Galaxy S21, Android 15
 
 Vérification dans le client de développement avec des données fictives en mémoire, en affichant les composants du projet dans un écran de test isolé.

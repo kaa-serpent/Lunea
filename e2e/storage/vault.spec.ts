@@ -3,6 +3,7 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
+import { simulateStandalone } from '../pwa/standalone';
 import type { Coffre } from './page';
 
 // Seen by the functions given to page.evaluate, which run in the browser.
@@ -38,6 +39,8 @@ const save = (page: Page, date: string, text = '') => page.evaluate(([d, t]) => 
 const enable = (page: Page, phrase = PHRASE) => page.evaluate(p => coffre.outcome(coffre.vault.enableLock(p)), phrase);
 const unlock = (page: Page, phrase = PHRASE) => page.evaluate(p => coffre.outcome(coffre.vault.unlock(p)), phrase);
 const dump = (page: Page) => page.evaluate(() => coffre.dump());
+/** On Linux, WebKit keeps running a page stuck in a loop after it is closed: its transaction never ends. */
+const frozenPageSurvives = (browserName: string) => browserName === 'webkit' && process.platform === 'linux';
 
 test('part d’un coffre vide puis persiste après rechargement et dans un autre onglet', async ({ ouvrir }) => {
   const page = await ouvrir();
@@ -282,7 +285,7 @@ for (const action of ['enableLock', 'disableLock', 'changePhrase'] as const) {
     }
   });
 
-  test(`${action} interrompu par la fermeture brutale de la page`, async ({ ouvrir }) => {
+  test(`${action} interrompu par la fermeture brutale de la page`, async ({ ouvrir, browserName }) => {
     test.setTimeout(120_000);
     let page = await ouvrir();
     await save(page, '2026-01-01', 'a');
@@ -292,6 +295,7 @@ for (const action of ['enableLock', 'disableLock', 'changePhrase'] as const) {
     let phrase = PHRASE;
     // -1: frozen inside the transaction, after the second write. Others: closed after that many milliseconds.
     for (const delay of [-1, 0, 20, 60, 100, 140, 180, 220, 260, 320, 400, 600]) {
+      if (delay < 0 && frozenPageSurvives(browserName)) continue;
       // Back to the state the operation starts from.
       if (action === 'enableLock') {
         const locked = await page.evaluate(async () => (await coffre.raw('readonly', store => store.get('trousseau'))).kind === 'phrase');
@@ -385,7 +389,10 @@ test('efface toutes les générations et renouvelle la clé', async ({ ouvrir })
 test('quota dépassé : message clair et ancien journal intact', async ({ ouvrir, browserName, context, baseURL }) => {
   const page = await ouvrir();
   // Before the first write: Chromium remembers the remaining space for a while.
-  if (browserName === 'chromium') await (await context.newCDPSession(page)).send('Storage.overrideQuotaForOrigin', { origin: baseURL!, quotaSize: 1_000_000 });
+  const limit = async (quotaSize: number) => {
+    if (browserName === 'chromium') await (await context.newCDPSession(page)).send('Storage.overrideQuotaForOrigin', { origin: baseURL!, quotaSize });
+  };
+  await limit(1_000_000);
   await save(page, '2026-01-01', 'a');
   const before = await dump(page);
   // Simulated in both engines, then provoked for real where the engine allows it.
@@ -401,7 +408,8 @@ test('quota dépassé : message clair et ancien journal intact', async ({ ouvrir
     expect(await page.evaluate(() => coffre.outcome(coffre.save('2026-01-02', 'x'.repeat(3_000_000))))).toMatch(/^quota : /);
   }
   expect(await dump(page)).toBe(before);
-  // Chromium may count the space of the refused write for a moment: the save is refused cleanly until then.
+  // Space is freed, as the message asks. Chromium may still count the refused write for a moment.
+  await limit(100_000_000);
   await expect(() => save(page, '2026-01-02', 'b')).toPass({ timeout: 20_000 });
   expect(await notes(page)).toEqual(['2026-01-01=a', '2026-01-02=b']);
 });
@@ -475,7 +483,8 @@ test('sans IndexedDB ni WebCrypto : message clair', async ({ ouvrir }) => {
 });
 
 test('l’application exportée retrouve la journée enregistrée après rechargement', async ({ page, ouvrir }) => {
-  await page.goto('/');
+  await simulateStandalone(page);
+  await page.goto('/app/');
   await page.getByRole('button', { name: /^Enregistrer/ }).first().click();
   await expect(page.getByRole('alertdialog')).toContainText('Journal enregistré');
   await page.reload();
@@ -613,7 +622,7 @@ test('récupère un journal verrouillé après la phrase, jamais avant', async (
   expect(await unlock(page)).toBe('ok');
 });
 
-test('récupération interrompue à chaque écriture : rien ne change et elle reste possible', async ({ ouvrir }) => {
+test('récupération interrompue à chaque écriture : rien ne change et elle reste possible', async ({ ouvrir, browserName }) => {
   let page = await ouvrir();
   await save(page, '2026-01-01', 'a');
   await save(page, '2026-01-02', 'b');
@@ -633,6 +642,7 @@ test('récupération interrompue à chaque écriture : rien ne change et elle re
       return outcome;
     }, at)).toMatch(/^failed : /);
     expect(await dump(page)).toBe(before);
+    if (frozenPageSurvives(browserName)) continue;
     // Then the page itself disappears, frozen just after that write.
     const reached = page.waitForEvent('console', { predicate: message => message.text() === 'écriture', timeout: 5_000 });
     void page.evaluate(step => {

@@ -11,6 +11,17 @@ Document destiné à un agent orchestrateur et à son équipe. Rédigé le 24 d�
 - **Page de présentation avec installation** : c'est l'accueil hors de l'app installée (lot D). Belle, courte, avec étapes propres à l'iPhone et à Android.
 - **Plus petite VM possible** (lot E) : prendre le plus petit gabarit qui fait tourner l'image. L'image est construite dans la CI GitHub, pas sur la VM.
 
+## Avancement
+
+État au 24 décembre 2026.
+
+| Lot | État |
+| --- | --- |
+| A Socle, B Coffre, C Sauvegarde, D PWA hors ligne, E Hébergement | Intégrés dans `pwa` |
+| F Coquille et confidentialité, G Rappels, rapport, ANSM | En cours |
+| H Recette et documentation, revue indépendante | À faire |
+| Préproduction (G3), essais sur téléphones, production (G4) | À faire, accord explicite requis |
+
 ## 1. Objectif
 
 Une seule application web installable, à une adresse unique, sans magasin d'applications, sans ordinateur et sans abonnement Apple. Elle remplace les applications natives.
@@ -69,7 +80,7 @@ Les agents les appliquent. Toute remise en cause passe par l'orchestrateur.
    - Activer, désactiver ou changer la phrase rechiffre le journal dans une seule transaction. Une interruption laisse l'ancien ou le nouvel état, jamais un mélange.
    - Phrase oubliée : restauration d'une sauvegarde ou effacement. À afficher **avant** l'activation, avec proposition d'exporter.
 5. **Sauvegarde :** format `.lunea` v1 inchangé, `schemaVersion` reste à 1. Argon2id s'exécute dans un Web Worker. L'import n'active jamais rappels ni verrouillage.
-6. **ANSM :** relais Nginx sur la même origine, limité aux deux flux de `news.ts`, avec cache et sans paramètre libre. L'ANSM ne voit plus l'adresse IP de la personne.
+6. **ANSM :** relais Nginx sur la même origine, limité aux trois flux de `news.ts`, avec cache et sans paramètre libre. L'ANSM ne voit plus l'adresse IP de la personne.
 7. **Hors ligne :** service worker maison qui précharge la coquille et les fichiers versionnés. Mise à jour proposée par un bandeau, **jamais** de rechargement avec un brouillon non enregistré. Aucune donnée du journal dans Cache Storage, les URL ou les journaux.
 8. **Installation :**
    - Sur iPhone, Safari et l'app installée peuvent avoir des stockages séparés. La saisie n'est donc proposée **qu'une fois l'app installée** ; avant, un écran explique « Partager → Sur l'écran d'accueil ».
@@ -92,6 +103,7 @@ export interface Vault {
   disableLock(phrase: string): Promise<void>;
   eraseForgotten(): Promise<void>;                 // après double confirmation dans l'interface
   onExternalChange(listener: () => void): () => void;
+  // Ajoutés après le lot A : changePhrase, canRecover, recoverPrevious. Voir le fichier, qui fait référence.
 }
 export interface DialogButton { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }
 export type ShowDialog = (title: string, message?: string, buttons?: DialogButton[]) => void;

@@ -1,46 +1,39 @@
 # Installer et mettre à jour Lunea
 
-Les fichiers se téléchargent dans les [Releases GitHub](https://github.com/kaa-serpent/Lunea/releases), section « Assets » de la dernière version.
-
-> [!IMPORTANT]
-> Avant chaque mise à jour, exportez une sauvegarde `.lunea` et gardez votre phrase secrète. **Ne désinstallez jamais Lunea sans sauvegarde : la désinstallation peut effacer définitivement le journal.**
-
-## Android
-
-Il faut un téléphone ARM64, ce qui est le cas de la plupart des modèles récents.
-
-1. Sur le téléphone, téléchargez `Lunea-android.apk`.
-2. Ouvrez le fichier. Si Android le demande, autorisez votre navigateur à installer des applications.
-3. Touchez **Installer**, puis ouvrez Lunea.
-
-**Mettre à jour :** téléchargez le nouvel APK et ouvrez-le par-dessus l’application installée. Votre journal est conservé. L’application [Obtainium](https://github.com/ImranR98/Obtainium) peut surveiller `https://github.com/kaa-serpent/Lunea` et signaler les nouvelles versions.
-
-**« Application non installée » ou conflit de signature :** une ancienne version de développement est présente. Exportez une sauvegarde, vérifiez que le fichier est enregistré hors de Lunea et que vous connaissez la phrase secrète. Ensuite seulement, désinstallez l’ancienne version, installez la nouvelle et restaurez la sauvegarde. « Lunea Test » est une application séparée et ne gêne pas l’installation.
-
-Google étendra en 2027 la [vérification des développeurs](https://support.google.com/android-developer-console/answer/16561738) à tous les pays. L’installation pourra alors demander des étapes supplémentaires.
+Lunea s'installe depuis son site, sans magasin d'applications, sans ordinateur et sans compte. L'adresse prévue est `https://lunea.accesdiscret.fr`. **Elle n'est pas encore en ligne.**
 
 ## iPhone
 
-Apple ne permet pas l’installation directe d’un fichier. La méthode gratuite passe par [SideStore](https://docs.sidestore.io/docs/installation/prerequisites), un outil indépendant de Lunea et d’Apple.
+1. Ouvrez l'adresse dans **Safari**. Depuis Instagram, Facebook ou une messagerie, choisissez d'abord « Ouvrir dans Safari ».
+2. Touchez **Partager**, puis **Sur l'écran d'accueil**. Si une option propose d'ouvrir la page comme une app, laissez-la activée.
+3. Touchez **Ajouter**, puis ouvrez Lunea depuis son icône.
 
-Il faut un iPhone sous iOS 15.1 ou plus récent avec un code, un ordinateur **pour la première installation**, un câble, le Wi-Fi et un compte Apple gratuit. Un compte secondaire convient : il peut être différent de celui de l’iPhone.
+Dans Safari, Lunea demande l'installation au lieu d'ouvrir le journal : Safari et l'app installée peuvent garder des données séparées.
 
-### Première installation
+## Android
 
-1. Sur l’iPhone, installez **LocalDevVPN** depuis l’App Store et connectez-le.
-2. Sur l’ordinateur, installez **iloader** depuis la [page des prérequis de SideStore](https://docs.sidestore.io/docs/installation/prerequisites).
-3. Branchez l’iPhone, ouvrez iloader, connectez-vous avec le compte Apple et choisissez **Install SideStore (Stable)**.
-4. Sur l’iPhone, dans **Réglages → Général → VPN et gestion de l’appareil**, faites confiance à votre compte Apple.
-5. À partir d’iOS 16, activez le **Mode développeur** en bas de **Réglages → Confidentialité et sécurité**. L’iPhone redémarre.
-6. Reconnectez LocalDevVPN, ouvrez SideStore et connectez-vous avec le même compte Apple. Dans **My Apps**, touchez le compteur de jours de SideStore pour terminer sa configuration.
-7. Téléchargez `Lunea-iphone.ipa` sur l’iPhone. Dans **My Apps**, touchez **+** et choisissez ce fichier.
+1. Ouvrez l'adresse dans **Chrome**.
+2. Touchez **Installer Lunea**. Si le bouton n'apparaît pas, ouvrez le menu ⋮, puis choisissez l'installation ou l'ajout à l'écran d'accueil.
+3. Ouvrez Lunea depuis son icône.
 
-En cas de difficulté, suivez la [procédure officielle](https://docs.sidestore.io/docs/installation/install), qui fait référence.
+## Où sont mes données ?
 
-### Tous les 7 jours
+Le journal est enregistré automatiquement dans le stockage du navigateur, **sur votre appareil uniquement**. Il n'est ni envoyé au serveur ni synchronisé entre appareils.
 
-Un compte Apple gratuit [signe les applications pour 7 jours](https://developer.apple.com/support/compare-memberships/). Avant la fin du délai, connectez LocalDevVPN en Wi-Fi, ouvrez SideStore et touchez le compteur de jours de SideStore et de Lunea. Si le délai est dépassé, Lunea ne s’ouvre plus : **ne la supprimez pas**, renouvelez-la.
+> [!IMPORTANT]
+> **Effacer les données du navigateur ou supprimer l'app peut effacer définitivement le journal.** Exportez régulièrement une sauvegarde `.lunea` (Plus → Sauvegardes), rangez-la hors du téléphone et gardez sa phrase secrète à part.
 
-**Mettre à jour :** ouvrez le nouvel IPA dans SideStore avec le même compte Apple, sans supprimer Lunea.
+**N'utilisez pas Lunea en navigation privée :** le journal y est temporaire.
 
-**Limites :** trois applications au maximum avec un compte gratuit, SideStore comprise. Cette version n’inclut pas le widget.
+## Mettre à jour
+
+Lunea se met à jour depuis le site. Quand une version est prête, un bandeau propose **Mettre à jour**. Enregistrez d'abord votre saisie, car la page se recharge. Le journal est conservé.
+
+## Changer de téléphone
+
+1. Sur l'ancien téléphone, exportez une sauvegarde `.lunea`.
+2. Installez Lunea sur le nouveau téléphone.
+3. Dans Plus → Sauvegardes, choisissez le fichier et saisissez la phrase secrète.
+4. Vérifiez votre journal avant d'effacer l'ancien téléphone. Les rappels et le verrouillage ne sont pas activés par la restauration.
+
+Les anciennes versions natives (APK et IPA) ne sont plus développées. Leur code reste sous le tag `native-final`.

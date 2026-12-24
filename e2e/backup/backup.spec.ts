@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { readFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
+import { simulateStandalone } from '../pwa/standalone';
 import { test as base } from '../profile';
 
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
@@ -25,8 +26,12 @@ const test = base.extend<object, { origin: string }>({
   baseURL: async ({ origin }, use) => use(origin),
 });
 
+// The offline copy would answer before the intercepted requests; e2e/pwa/offline.spec.ts covers it.
+test.use({ serviceWorkers: 'block' });
+
 const problems = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page }) => {
+  await simulateStandalone(page);
   const seen: string[] = [];
   problems.set(page, seen);
   page.on('pageerror', error => seen.push(String(error)));
@@ -52,13 +57,13 @@ async function simulateShare(page: Page, mode: Share) {
 // WebKit does not enumerate localStorage with a spread.
 const stored = (page: Page) => page.evaluate(() => Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => [localStorage.key(i)!, localStorage.getItem(localStorage.key(i)!)])));
 async function openBackup(page: Page) {
-  await page.goto('/');
+  await page.goto('/app/');
   await page.getByRole('tab', { name: 'Plus' }).click();
   await page.getByRole('button', { name: /Sauvegardes/ }).click();
   await expect(page.getByRole('heading', { name: 'Sauvegarde', exact: true })).toBeVisible();
 }
 async function writeDay(page: Page) {
-  await page.goto('/');
+  await page.goto('/app/');
   await page.getByLabel(/^Notes/).first().fill(note);
   await page.getByRole('button', { name: /^Enregistrer/ }).first().click();
   await expect(page.getByRole('alertdialog')).toContainText('Journal enregistré');
