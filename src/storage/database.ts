@@ -65,7 +65,16 @@ async function transact<T>(name: string, wait: number, mode: IDBTransactionMode,
   finally { database.close(); }
 }
 
-export function readStored(name: string, wait: number): Promise<Stored> {
+/** WebKit restarts its storage process at times, and the request under way fails. Reading again is safe; writes are never replayed. */
+export async function readStored(name: string, wait: number): Promise<Stored> {
+  try { return await readOnce(name, wait); }
+  catch (error) {
+    if (storageError(error).code !== 'failed') throw error;
+    await new Promise(resolve => setTimeout(resolve, 150));
+    return readOnce(name, wait);
+  }
+}
+function readOnce(name: string, wait: number): Promise<Stored> {
   return transact(name, wait, 'readonly', store => {
     const keys = store.getAllKeys(), ring = store.get(RING), current = store.get(CURRENT), previous = store.get(PREVIOUS);
     return () => ({ empty: keys.result.length === 0, ring: ring.result, current: current.result, previous: previous.result });

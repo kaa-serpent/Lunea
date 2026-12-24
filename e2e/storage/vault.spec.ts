@@ -401,7 +401,8 @@ test('quota dépassé : message clair et ancien journal intact', async ({ ouvrir
     expect(await page.evaluate(() => coffre.outcome(coffre.save('2026-01-02', 'x'.repeat(3_000_000))))).toMatch(/^quota : /);
   }
   expect(await dump(page)).toBe(before);
-  await save(page, '2026-01-02', 'b');
+  // Chromium may count the space of the refused write for a moment: the save is refused cleanly until then.
+  await expect(() => save(page, '2026-01-02', 'b')).toPass({ timeout: 20_000 });
   expect(await notes(page)).toEqual(['2026-01-01=a', '2026-01-02=b']);
 });
 

@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { readFile } from 'node:fs/promises';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test as base } from '../profile';
 
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const phrase = 'phrase fictive longue 🌙';
@@ -110,9 +111,16 @@ test('exporte par téléchargement dans un worker, puis restaure', async ({ page
   await expect(page.getByText(/^Dernière sauvegarde confirmée : /)).toBeVisible();
   expect(await stored(page)).toEqual({ 'lunea.sauvegarde.date': file.name.slice(6, 16) });
 
-  // The storage of this branch is in memory: reloading empties the journal, not the date.
+  // The journal survives the reload, then is erased to prove the restoration.
   await openBackup(page);
   await expect(page.getByText(/^Dernière sauvegarde confirmée : /)).toBeVisible();
+  await expect(page.getByText('Journées enregistrées sur cet appareil : 1.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Plus' }).click();
+  await page.getByRole('button', { name: /Réglages/ }).click();
+  await page.getByRole('button', { name: 'Effacer toutes les données' }).click();
+  await page.getByRole('button', { name: 'Tout effacer' }).click();
+  await page.getByRole('button', { name: /Retour/ }).click();
+  await page.getByRole('button', { name: /Sauvegardes/ }).click();
   await expect(page.getByText('Journées enregistrées sur cet appareil : 0.')).toBeVisible();
   await choose(page, file.name, file.text);
   await open(page, file.name, 'mauvaise phrase secrète');
