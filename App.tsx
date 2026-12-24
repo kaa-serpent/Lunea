@@ -1,5 +1,5 @@
 ﻿import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Linking, StatusBar, useColorScheme, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, StatusBar, useColorScheme, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { JournalRepository, RepositorySnapshot } from './src/contracts';
 import { openRepository } from './src/storage';
@@ -27,6 +27,11 @@ const tools = [
   ['report', 'Rapport PDF', 'Choisir la période et les données à inclure', 'document-text-outline'],
 ] as const;
 
+function backTarget(tab: Tab): Tab | null {
+  if (tab === 'backup' || tab === 'report' || tab === 'settings') return 'more';
+  return tab === 'journal' ? null : 'journal';
+}
+
 export default function App() {
   const [repository, setRepository] = useState<JournalRepository | null>(null);
   const [saved, setSnapshot] = useState<RepositorySnapshot | null>(null);
@@ -45,6 +50,17 @@ export default function App() {
     });
     return () => listener.remove();
   }, []);
+  useEffect(() => {
+    // Android back: a tool returns to "Mon espace", a main tab to the journal,
+    // and only the journal lets the system leave the app.
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      const previous = backTarget(tab);
+      if (!previous) return false;
+      setTab(previous);
+      return true;
+    });
+    return () => listener.remove();
+  }, [tab]);
   const [date, setDate] = useState<string | undefined>();
   const [journalVersion, setJournalVersion] = useState(0);
   const [draftState, setDraftState] = useState({ dirty: false, busy: false });
