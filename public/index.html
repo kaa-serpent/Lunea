@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Journal de cycle gratuit et hors ligne. Vos données restent sur votre téléphone." />
+    <meta name="theme-color" content="#FFFAFB" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Lunea" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- Page de l'application : scripts/build-pwa.mjs la déplace vers /app/index.html. -->
+    <style id="expo-reset">
+      html, body { height: 100%; background: #FFFAFB; }
+      body { margin: 0; overflow: hidden; -webkit-text-size-adjust: 100%; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+  </head>
+  <body>
+    <noscript>Lunea a besoin de JavaScript pour ouvrir votre journal.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

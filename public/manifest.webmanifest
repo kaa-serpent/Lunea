@@ -1,0 +1,25 @@
+{
+  "id": "/app/",
+  "name": "Lunea",
+  "short_name": "Lunea",
+  "description": "Journal de cycle gratuit et hors ligne. Vos données restent sur votre téléphone.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/app/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFAFB",
+  "theme_color": "#FFFAFB",
+  "categories": ["health", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/presentation/cycle.webp", "sizes": "780x1600", "type": "image/webp", "form_factor": "narrow", "label": "Le cercle du cycle" },
+    { "src": "/presentation/calendrier.webp", "sizes": "780x1600", "type": "image/webp", "form_factor": "narrow", "label": "Le calendrier" },
+    { "src": "/presentation/tendances.webp", "sizes": "780x1600", "type": "image/webp", "form_factor": "narrow", "label": "Les tendances" }
+  ]
+}
