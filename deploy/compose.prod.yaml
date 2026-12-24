@@ -12,7 +12,7 @@ services:
     tmpfs:
       - /tmp:size=4m,mode=0700,uid=101,gid=101,noexec,nosuid,nodev
       # Cette taille borne aussi une réponse démesurée de l'ANSM.
-      - /var/cache/ansm:size=3m,mode=0700,uid=101,gid=101,noexec,nosuid,nodev
+      - /var/cache/ansm:size=4m,mode=0700,uid=101,gid=101,noexec,nosuid,nodev
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true

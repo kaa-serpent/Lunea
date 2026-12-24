@@ -1,6 +1,6 @@
 # Héberger Lunea
 
-La VM ne compile rien : GitHub Actions teste l'image, la publie, et la VM la télécharge par empreinte. Le serveur livre des fichiers et relaie deux flux publics de l'ANSM. **Il ne reçoit jamais le journal**, n'a ni base, ni volume, ni secret applicatif. Seul secret de la VM : le jeton du tunnel.
+La VM ne compile rien : GitHub Actions teste l'image, la publie, et la VM la télécharge par empreinte. Le serveur livre des fichiers et relaie trois flux publics de l'ANSM. **Il ne reçoit jamais le journal**, n'a ni base, ni volume, ni secret applicatif. Seul secret de la VM : le jeton du tunnel.
 
 ```text
 Application :    navigateur → Cloudflare (HTTPS) → tunnel → nginx de la VM → conteneur 127.0.0.1:3000
@@ -133,6 +133,8 @@ sudo bash /opt/lunea/deploy/deployer.sh --deploy <SHA> --empreinte <sha256:…> 
 
 Le script refuse un SHA inconnu, étranger à la branche ou plus ancien que la production, ainsi qu'une image d'un autre SHA. Il attend un conteneur `healthy`, puis exige le bon SHA sur le conteneur, sur nginx et sur l'adresse publique. **Au moindre échec, il remet la version précédente et la vérifie.** L'application est coupée quelques secondes pendant la bascule ; une app déjà installée continue hors ligne.
 
+Les deux environnements partagent la VM mais ni leurs fichiers, ni leur unité systemd (`lunea-production.service`, `lunea-preproduction.service`). Le script refuse une configuration qui viserait l'autre environnement.
+
 Le code de sortie est 0 seulement si la version demandée est en service.
 
 Pour contrôler depuis le Mac :
@@ -162,7 +164,7 @@ L'image et sa configuration précédentes sont conservées. **Les journaux des p
 | Mémoire pleine | `free -m`, `sudo docker stats --no-stream` |
 
 ```bash
-sudo journalctl -u lunea@production -u cloudflared -n 60 --no-pager
+sudo journalctl -u lunea-production -u cloudflared -n 60 --no-pager
 sudo docker compose -p lunea-production logs --tail 60
 ```
 

@@ -20,7 +20,7 @@ S
 # Le « service » lit la version active et note le SHA qui tourne.
 simuler systemctl <<'S'
 #!/usr/bin/env bash
-for a in "$@"; do case $a in lunea@*) e=${a#lunea@}; e=${e%.service} ;; esac; done
+for a in "$@"; do case $a in lunea-*) e=${a#lunea-}; e=${e%.service} ;; esac; done
 case "$1" in
   restart) sed -n 's/^LUNEA_SHA=//p' "$T/etat/$e/actuelle/version.env" > "$T/tourne-$e" ;;
   disable) rm -f "$T/tourne-$e" ;;
@@ -130,4 +130,29 @@ touch "$T/clone/intrus"
 refuse 'Clone modifié refusé' 'contient des modifications' --check --production
 rm "$T/clone/intrus"
 ( exec 9> "$T/etat/verrou"; flock -n 9; refuse 'Deux déploiements simultanés refusés' 'en cours' --deploy "$B" --production ); total=$((total + 1))
+
+# Cloisonnement : la préproduction ne touche à aucun fichier de la production.
+photo() { (cd "$T" && cat etc/systemd/system/lunea-production.service etc/nginx/sites-available/lunea-production.conf etat/production/actuelle/* tourne-production; readlink etat/production/actuelle etat/production/precedente etc/nginx/sites-enabled/lunea-production.conf) | cksum; }
+git -C "$T/origine" switch -q pwa
+sed -i.bak 's/TimeoutStartSec=120/TimeoutStartSec=121/' "$T/origine/deploy/vm/lunea.service"; rm "$T/origine/deploy/vm/lunea.service.bak"
+E=$(valider E); echo "$E" > "$T/images/$E"
+sed 's/test-lunea/lunea/' "$T/origine/deploy/vm/nginx-production.conf" > "$T/origine/deploy/vm/nginx-preproduction.conf"
+F=$(valider F); echo "$F" > "$T/images/$F"
+git -C "$T/origine" checkout -q "$E" -- deploy/vm/nginx-preproduction.conf
+sed -i.bak 's/-p lunea-__ENVIRONNEMENT__/-p lunea-production/' "$T/origine/deploy/vm/lunea.service"; rm "$T/origine/deploy/vm/lunea.service.bak"
+G=$(valider G); echo "$G" > "$T/images/$G"
+avant=$(photo)
+inchangee() { [ "$(photo)" = "$avant" ] || rate "production modifiée : $1"; ok "Production intacte après : $1"; }
+reussit 'Préproduction avec une unité modifiée' --deploy "$E"; tourne preproduction "$E"; inchangee 'déploiement'
+grep -q 'TimeoutStartSec=121' "$T/etc/systemd/system/lunea-preproduction.service" || rate 'unité de préproduction non mise à jour'
+grep -q 'TimeoutStartSec=120' "$T/etc/systemd/system/lunea-production.service" || rate 'unité de production modifiée'
+if grep -rq __ENVIRONNEMENT__ "$T/etc"; then rate 'marqueur non remplacé'; fi
+reussit 'Retour arrière en préproduction' --rollback; tourne preproduction "$P"; inchangee 'retour arrière'
+refuse 'nginx de préproduction visant la production refusé' 'server_name' --deploy "$F"; tourne preproduction "$P"; inchangee 'nginx refusé'
+refuse 'Unité de préproduction visant la production refusée' "l'unité vise production" --deploy "$G"; tourne preproduction "$P"; inchangee 'unité refusée'
+echo "$E" > "$T/malades"
+refuse 'Préproduction malade : retour automatique' 'La précédente est remise' --deploy "$E"; tourne preproduction "$P"; inchangee 'préproduction malade'
+: > "$T/malades"
+reussit 'Déploiement après une version refusée' --deploy "$E"; tourne preproduction "$E"; inchangee 'nettoyage'
+[ ! -e "$T/etat/preproduction/versions/$F" ] || rate 'version refusée non nettoyée'
 echo "$total essais réussis (système simulé)."

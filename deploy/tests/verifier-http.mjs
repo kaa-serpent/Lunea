@@ -31,20 +31,20 @@ const securite = ({ headers, raw }, ou) => {
   for (const nom of ['content-security-policy', 'cache-control', 'content-type', 'strict-transport-security'])
     assert.ok(noms.filter(n => n === nom).length <= 1, `${ou} : ${nom} en double`);
 };
-const relais = '/api/ansm/actualites', alertes = '/api/ansm/informations_securite';
+const flux = ['actualites', 'informations_securite', 'disponibilite_produits_sante'].map(nom => '/api/ansm/' + nom), relais = flux[0];
 
 if (phase === 'court') {
   await ansm('/mode?m=normal');
-  assert.equal((await appel(relais)).status, 200);
+  for (const chemin of flux) assert.equal((await appel(chemin)).status, 200);
   for (const mode of ['panne', 'enorme']) await verifier(`Réponse périmée servie, ANSM en mode ${mode}`, async () => {
     await ansm('/mode?m=' + mode);
     await pause(2100);
-    for (let i = 0; i < 3; i++) {
-      const r = await appel(relais);
-      assert.equal(r.status, 200); assert.ok(r.texte?.includes('Fictif'), 'contenu inattendu : ' + r.taille + ' octets'); securite(r, relais);
-      await pause(700);
+    for (const chemin of [...flux, ...flux]) {
+      const r = await appel(chemin);
+      assert.equal(r.status, 200); assert.ok(r.texte?.includes('Fictif'), 'contenu inattendu : ' + r.taille + ' octets'); securite(r, chemin);
+      await pause(400);
     }
-    assert.ok((await ansm('/')).length >= 1, "l'amont n'a pas été réessayé");
+    assert.equal(new Set((await ansm('/')).map(d => d.url)).size, 3, "l'amont n'a pas été réessayé pour chaque flux");
   });
   await verifier('Le serveur reste sain ensuite', async () => {
     assert.equal((await appel('/api/health')).status, 200);
@@ -87,30 +87,34 @@ if (phase === 'court') {
       assert.doesNotMatch(r.headers['cache-control'], /immutable/); securite(r, chemin);
     });
   for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) await verifier(`${method} refusé`, async () => {
-    for (const chemin of ['/', relais]) { const r = await appel(chemin, { method }); assert.equal(r.status, 405); assert.equal(r.headers.allow, 'GET, HEAD'); securite(r, chemin); }
+    for (const chemin of ['/', ...flux]) { const r = await appel(chemin, { method }); assert.equal(r.status, 405); assert.equal(r.headers.allow, 'GET, HEAD'); securite(r, chemin); }
   });
   for (const mode of ['panne', 'redirection']) await verifier(`ANSM en mode ${mode} sans cache : 503 en texte`, async () => {
     await ansm('/mode?m=' + mode);
-    const r = await appel(relais);
-    assert.equal(r.status, 503); assert.match(r.headers['content-type'], /^text\/plain/); assert.equal(r.headers.location, undefined); securite(r, relais);
+    for (const chemin of flux) {
+      const r = await appel(chemin);
+      assert.equal(r.status, 503); assert.match(r.headers['content-type'], /^text\/plain/); assert.equal(r.headers.location, undefined); securite(r, chemin);
+    }
   });
   await verifier("Relais : rien de la personne ne part vers l'ANSM, HEAD compris", async () => {
     await ansm('/mode?m=normal');
     const headers = { Cookie: 'secret=1', Authorization: 'Bearer secret', 'User-Agent': 'secret', Referer: 'https://secret.invalid/', 'X-Forwarded-For': '192.0.2.1', 'CF-Connecting-IP': '192.0.2.1', 'Accept-Language': 'secret' };
     assert.equal((await appel(relais + '?secret=1', { method: 'HEAD', headers })).status, 200);
-    assert.equal((await appel(alertes + '?secret=1', { headers: { ...headers, 'Content-Length': '6' }, body: 'secret' })).status, 200);
+    for (const chemin of flux.slice(1)) assert.equal((await appel(chemin + '?secret=1', { headers: { ...headers, 'Content-Length': '6' }, body: 'secret' })).status, 200);
     const recu = await ansm('/');
-    assert.deepEqual(recu.map(d => [d.method, d.url]), [['GET', '/rss/actualites?domainesMedicaux=gynecologie'], ['GET', '/rss/informations_securite?domainesMedicaux=gynecologie']]);
+    assert.deepEqual(recu.map(d => [d.method, d.url]), flux.map(chemin => ['GET', chemin.replace('/api/ansm/', '/rss/') + '?domainesMedicaux=gynecologie']));
     assert.doesNotMatch(JSON.stringify(recu), /secret=|Bearer|"secret"|192\.0\.2\.1/);
     for (const d of recu) assert.deepEqual(Object.keys(d.headers).sort(), ['accept', 'host', 'user-agent']);
   });
   await verifier('Relais : cache, type imposé, en-têtes amont écartés', async () => {
-    const r = await appel(relais + '?autre=2');
-    assert.equal(r.status, 200); assert.match(r.texte, /Fictif/);
-    assert.equal(r.headers['content-type'], 'application/xml; charset=utf-8'); assert.equal(r.headers['cache-control'], 'no-store');
-    for (const nom of ['set-cookie', 'clear-site-data', 'access-control-allow-origin', 'x-varnish']) assert.equal(r.headers[nom], undefined, nom);
-    securite(r, relais);
-    assert.equal((await ansm('/')).length, 2, 'le cache aurait dû répondre');
+    for (const chemin of flux) {
+      const r = await appel(chemin + '?autre=2');
+      assert.equal(r.status, 200); assert.match(r.texte, /Fictif/);
+      assert.equal(r.headers['content-type'], 'application/xml; charset=utf-8'); assert.equal(r.headers['cache-control'], 'no-store');
+      for (const nom of ['set-cookie', 'clear-site-data', 'access-control-allow-origin', 'x-varnish']) assert.equal(r.headers[nom], undefined, nom);
+      securite(r, chemin);
+    }
+    assert.equal((await ansm('/')).length, 3, 'le cache aurait dû répondre');
   });
 }
 console.log(`${total} contrôles réussis.`);

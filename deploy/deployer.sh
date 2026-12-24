@@ -57,7 +57,7 @@ activer() {
   install -m 644 "$v/nginx.conf" "$ETC/nginx/sites-available/$SITE" || return 1
   ln -sfn "$ETC/nginx/sites-available/$SITE" "$ETC/nginx/sites-enabled/$SITE" || return 1
   nginx -t -q || return 1
-  install -m 644 "$v/lunea@.service" "$ETC/systemd/system/lunea@.service" || return 1
+  install -m 644 "$v/lunea.service" "$ETC/systemd/system/$SERVICE" || return 1
   pointer "$v" actuelle || return 1
   systemctl daemon-reload || return 1
   systemctl enable --quiet "$SERVICE" || return 1
@@ -106,6 +106,17 @@ controler() {
   dire "Contrôles réussis ($ENVIRONNEMENT, https://$DOMAINE)."
 }
 
+# Les deux environnements partagent la VM, et ces fichiers viennent du commit déployé :
+# refuser, avant toute activation, ceux qui viseraient l'autre environnement.
+cloisonner() {
+  local v=$1 autre=production
+  [ "$ENVIRONNEMENT" = preproduction ] || autre=preproduction
+  [ "$(awk '$1 == "server_name" {$1 = ""; print}' "$v/nginx.conf")" = " $DOMAINE;" ] || echec "nginx : server_name doit être $DOMAINE seulement"
+  [ "$(awk '$1 == "proxy_pass" {print $2}' "$v/nginx.conf")" = "http://127.0.0.1:$PORT;" ] || echec "nginx : proxy_pass doit viser le port $PORT seulement"
+  [ "$(awk '$1 == "listen" {print $2, $3}' "$v/nginx.conf")" = '127.0.0.1:80; ' ] || echec 'nginx : listen doit être 127.0.0.1:80 seulement'
+  if grep -Eq "(-|/)$autre([^a-z]|\$)" "$v/lunea.service"; then echec "systemd : l'unité vise $autre"; fi
+}
+
 deployer() {
   local sha=$1 empreinte=$2 branche trouve='' reference v actuelle fichier
   [[ $sha =~ ^[0-9a-f]{40}$ ]] || echec 'donner le SHA Git complet (40 caractères)'
@@ -138,9 +149,11 @@ deployer() {
   # La version garde ses propres configurations, prises dans le commit approuvé.
   v=$ETAT/versions/$sha
   install -d -m 755 "$v"
-  for fichier in "compose.prod.yaml:compose.prod.yaml" "vm/nginx-$ENVIRONNEMENT.conf:nginx.conf" "vm/lunea@.service:lunea@.service"; do
+  for fichier in "compose.prod.yaml:compose.prod.yaml" "vm/nginx-$ENVIRONNEMENT.conf:nginx.conf" "vm/lunea.service:lunea.service"; do
     git -C "$CLONE" show "$sha:deploy/${fichier%%:*}" > "$v/${fichier#*:}" || echec "deploy/${fichier%%:*} absent de ce SHA"
   done
+  sed "s/__ENVIRONNEMENT__/$ENVIRONNEMENT/g" "$v/lunea.service" > "$v/unite" && mv -f "$v/unite" "$v/lunea.service"
+  cloisonner "$v"
   printf 'LUNEA_SHA=%s\nLUNEA_IMAGE=%s\nLUNEA_PORT=%s\n' "$sha" "$reference" "$PORT" > "$v/version.env"
 
   basculer "$v" "$actuelle"
@@ -167,8 +180,9 @@ nettoyer() {
   for v in "$ETAT"/versions/*; do
     [ -d "$v" ] || continue
     if [ "$v" = "$(cible actuelle)" ] || [ "$v" = "$(cible precedente)" ]; then continue; fi
-    image=$(lire "$v" LUNEA_IMAGE)
-    rm -f "$v/compose.prod.yaml" "$v/nginx.conf" "$v/lunea@.service" "$v/version.env"
+    # Une version refusée avant activation n'a pas de version.env.
+    image=$(lire "$v" LUNEA_IMAGE 2>/dev/null || true)
+    rm -f "$v/compose.prod.yaml" "$v/nginx.conf" "$v/lunea.service" "$v/version.env" "$v/unite"
     rmdir "$v" || true
     # L'image peut encore servir à l'autre environnement.
     if [ -n "$image" ] && ! grep -rqsF "$image" "$ETAT_RACINE"/*/versions; then docker image rm "$image" >/dev/null 2>&1 || true; fi
@@ -190,7 +204,7 @@ principal() {
   done
   if [ "$ENVIRONNEMENT" = production ]; then DOMAINE=lunea.accesdiscret.fr PORT=3000 BRANCHES=main
   else DOMAINE=test-lunea.accesdiscret.fr PORT=3001 BRANCHES='main pwa'; fi
-  SITE=lunea-$ENVIRONNEMENT.conf SERVICE=lunea@$ENVIRONNEMENT.service ETAT=$ETAT_RACINE/$ENVIRONNEMENT
+  SITE=lunea-$ENVIRONNEMENT.conf SERVICE=lunea-$ENVIRONNEMENT.service ETAT=$ETAT_RACINE/$ENVIRONNEMENT
   [ -n "$action" ] || aide
   [ "$(id -u)" = 0 ] || echec 'à lancer avec sudo'
   install -d -m 755 "$ETAT/versions"
