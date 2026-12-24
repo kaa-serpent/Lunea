@@ -80,6 +80,12 @@ export async function enableNotifications() {
 }
 export const disableNotifications = () => enqueue(unregisterNotifications);
 
+/** To call when the journal locks: its entries must not stay in memory. Unread messages, already general, remain. The next syncReminders resumes. */
+export function suspendReminders() {
+  context = undefined;
+  clearTimeout(timer);
+}
+
 /** To call when the whole journal is erased, before the next syncReminders. */
 export async function clearReminders() {
   const forget = () => {

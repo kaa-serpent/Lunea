@@ -4,7 +4,7 @@ import type { JournalRepository, RepositorySnapshot } from '../../contracts';
 import { clearDialogs, showDialog } from '../../platform/dialog';
 import { StorageError, vault } from '../../storage';
 import { createVault } from '../../storage/vault';
-import { syncReminders } from '../reminders';
+import { suspendReminders, syncReminders } from '../reminders';
 import { clearReport } from '../report/print';
 import { relockDelay, relockDue } from './device';
 import { forgetOutsideJournal } from './erased';
@@ -55,6 +55,7 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
       if (state === 'locked') {
         if (obsolete()) return;
         live.current.protectedByPhrase = true;
+        suspendReminders();
         if (!live.current.keep) setContent(null);
         setGate({ step: 'locked' });
         return;
@@ -92,6 +93,7 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
     turn.current += 1;
     // A save started just before must finish; the lock screen already covers everything.
     if (live.current.busy) live.current.lockPending = true; else vault.lock();
+    suspendReminders();
     clearDialogs();
     if (!live.current.keep) setContent(null);
     setGate({ step: 'locked' });

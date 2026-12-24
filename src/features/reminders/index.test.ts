@@ -65,3 +65,15 @@ it('ignore une date abîmée ou future, et oublie tout à l’effacement', async
   await vi.advanceTimersByTimeAsync(48 * 3_600_000);
   expect(app.currentMessages()).toEqual({});
 });
+
+it('ne perd aucun rappel pendant le verrouillage', async () => {
+  const app = await open('2026-03-04T07:00:00');
+  await app.syncReminders(daily, [], { locked: true });
+  app.suspendReminders();
+  await vi.advanceTimersByTimeAsync(2 * 3_600_000);
+  expect(app.currentMessages()).toEqual({});
+  await app.syncReminders(daily, [], { locked: true });
+  expect(app.currentMessages().personal).toBe('Vous avez un rappel.');
+  app.suspendReminders();
+  expect(app.currentMessages().personal).toBe('Vous avez un rappel.');
+});

@@ -2,12 +2,12 @@
 
 ## 24 décembre 2026 · Application web (branche `pwa`)
 
-Version `4c0d5a3`, données fictives uniquement. **Aucun essai sur un vrai iPhone ou Android pour l'instant.**
+Lots A à G intégrés, données fictives uniquement. **Aucun essai sur un vrai iPhone ou Android pour l'instant.**
 
 | Contrôle | Résultat |
 | --- | --- |
-| Tests unitaires | 128 réussis |
-| Parcours Playwright, Chromium (Pixel 7) et WebKit (iPhone 14) sur Mac | 118 réussis, 4 ignorés car propres à l'autre plateforme |
+| Tests unitaires | 166 réussis |
+| Parcours Playwright, Chromium (Pixel 7) et WebKit (iPhone 14) sur Mac | 189 réussis, 7 ignorés car propres à l'autre plateforme |
 | Mêmes parcours dans GitHub Actions (Linux) | Réussis, sauf la fermeture brutale d'une page figée, non essayée avec WebKit |
 | Image Docker dans GitHub Actions | 29 contrôles HTTP réussis, relais essayé avec un faux serveur ANSM |
 | Déploiement et retour arrière | 34 essais réussis sur un **système simulé** |
@@ -17,7 +17,9 @@ Version `4c0d5a3`, données fictives uniquement. **Aucun essai sur un vrai iPhon
 - **Après un téléchargement :** le WebKit de Playwright peut perdre une valeur écrite aussitôt dans `localStorage`, même sans le code de Lunea (16 essais sur 24). Le journal, dans IndexedDB, n'a pas été touché. Sur iPhone, vérifier que la date de dernière sauvegarde reste affichée après confirmation.
 - **Hors ligne :** l'app se recharge et prépare une sauvegarde, serveur arrêté.
 
-**Non vérifié :** installation réelle, mode avion, partage de fichiers, durée d'Argon2id sur téléphone, lecteurs d'écran et conservation après sept jours sans ouverture. La liste complète est dans la section 7 de [PLAN-PWA.md](PLAN-PWA.md).
+- **Verrouillage :** activation, mauvaise phrase, changement, retrait, phrase oubliée et effacement complet sont essayés dans l'app exportée. La mise en arrière-plan et le clavier du téléphone sont simulés.
+
+**Non vérifié :** double retour Android avec un brouillon, notifications Android réelles, ajout du calendrier et impression sur téléphone, installation réelle, mode avion, partage de fichiers, durée d'Argon2id sur téléphone, lecteurs d'écran et conservation après sept jours sans ouverture. La liste complète est dans la section 7 de [PLAN-PWA.md](PLAN-PWA.md).
 
 > Les sections suivantes concernent l'ancienne application native (tag `native-final`). Elles ne valident pas la version web.
 

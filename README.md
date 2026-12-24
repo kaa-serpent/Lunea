@@ -89,7 +89,7 @@
 
 <img src="docs/readme/bilan.svg" width="100%" alt="Bilan mensuel de novembre comparé à octobre, avec la durée du cycle, les jours de règles et la fréquence des symptômes, bouton de partage en PDF et quinze fiches santé">
 
-Le **bilan mensuel** compare un mois au précédent : durée du cycle, jours de règles, flux abondant et fréquence de chaque symptôme. Retirez ce que vous ne voulez pas montrer, puis partagez-le en **PDF**.
+Le **bilan mensuel** compare un mois au précédent : durée du cycle, jours de règles, flux abondant et fréquence de chaque symptôme. Retirez ce que vous ne voulez pas montrer, puis imprimez-le ou enregistrez-le en **PDF**.
 
 Les **15 fiches santé** expliquent le cycle, les règles irrégulières, l’endométriose, le SOPK, la périménopause ou la contraception d’urgence. Elles indiquent aussi les signes qui doivent amener à consulter. Elles sont lisibles sans connexion.
 
@@ -100,13 +100,15 @@ Les **15 fiches santé** expliquent le cycle, les règles irrégulières, l’en
 - 🤝 **Contraception masculine en avant** : le préservatif externe passe en premier, avec un filtre dédié : porté par le partenaire, il n’a aucun effet sur votre corps. Le retrait est clairement déconseillé. La rubrique présente aussi les pistes masculines peu connues et pas encore autorisées en Europe : gel injecté dans les canaux déférents, pilule sans hormones, gel hormonal et méthodes thermiques. Pour chacune, elle donne les effets rapportés dans les essais et une source.
 - ⚖️ **Comparateur de 17 méthodes** : efficacité courante et théorique, rythme, prix indicatif et protection contre les IST. Comparez jusqu’à trois méthodes côte à côte.
 - 💊 **15 pilules françaises** : composition, effets indésirables cités par la notice et conduite à tenir en cas d’oubli. Ces fiches fonctionnent hors ligne.
-- 📰 **Veille ANSM** : à l’ouverture de la rubrique **Pilules**, Lunea consulte les [flux publics de l’ANSM](https://ansm.sante.fr/page/flux-rss). Vos recherches et votre journal restent sur le téléphone.
+- 📰 **Veille ANSM** : à l’ouverture de la rubrique **Pilules**, Lunea consulte les [flux publics de l’ANSM](https://ansm.sante.fr/page/flux-rss). Le serveur de Lunea relaie la demande : l’ANSM ne voit pas votre adresse IP. Vos recherches et votre journal restent sur le téléphone.
 
 ## Douceur et discrétion
 
-- 💌 **Petits mots doux** : le mercredi et le dimanche à 14 h, un message bienveillant, adapté à votre ressenti. Ils ne citent jamais votre journal et se désactivent en une touche.
+- 💌 **Petits mots doux** : le mercredi et le dimanche à partir de 14 h, à l’ouverture de Lunea, un message bienveillant, adapté à votre ressenti. Ils ne citent jamais votre journal et se désactivent en une touche.
 - 🔔 **Rappels** : choisissez les jours et les horaires. Une application web ne peut pas garantir une notification à l’heure, surtout sur iPhone. Pour une pilule ou un traitement, gardez une alarme sur le téléphone.
-- 🙈 **Mode discret** : le journal se masque quand vous revenez dans l’application.
+- 📅 **Calendrier du téléphone** : ajoutez vos rappels à votre agenda, sous le nom neutre « Rappel ».
+- 🔐 **Verrouillage par phrase**, facultatif : sans elle, personne ne peut ouvrir le journal ni le récupérer.
+- 🙈 **Mode discret** : le journal se masque au démarrage et quand vous revenez dans l’application.
 - 🚫 **Suivi sans règles** : il masque le cercle et les prévisions. La saisie d’un saignement reste possible.
 
 ## À votre image
@@ -136,7 +138,7 @@ Le journal est enregistré automatiquement dans le stockage du navigateur, sur l
 <summary>Chiffrement et restauration</summary>
 
 - Le journal est chiffré en AES-256-GCM dans IndexedDB. **Sans verrouillage, la clé se trouve dans le même navigateur** : ce chiffrement ne protège pas contre une personne qui utilise votre téléphone déverrouillé.
-- Le coffre prend en charge une phrase de verrouillage : la clé est alors protégée par Argon2id. Une phrase oubliée ne peut pas être retrouvée. L’écran correspondant est en cours d’intégration.
+- Le coffre prend en charge une phrase de verrouillage : la clé est alors protégée par Argon2id. Une phrase oubliée ne peut pas être retrouvée. Elle s’active dans Plus → Réglages et confidentialité et est redemandée à chaque ouverture, puis au retour dans Lunea selon le délai choisi.
 - Chaque écriture vérifie que le journal n’a pas changé dans une autre fenêtre. La version précédente est gardée, et un journal illisible n’est jamais remplacé en silence par un journal vide.
 - L’import détecte les doublons, préserve les valeurs locales en conflit et refuse un aperçu devenu obsolète. Il n’active ni rappels ni verrouillage.
 - La sauvegarde repose sur Argon2id et XChaCha20-Poly1305.

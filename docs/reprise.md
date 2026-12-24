@@ -8,9 +8,9 @@ Application web installable, gratuite, locale, sans compte ni abonnement. Les mo
 
 Le travail se fait sur la branche `pwa`, selon [PLAN-PWA.md](../PLAN-PWA.md), qui tient l'avancement des lots. `main` contient encore l'application native. Rien n'est en ligne.
 
-- **Intégrés :** socle web, coffre chiffré, sauvegardes, présentation et hors ligne, hébergement, rappels, rapport et ANSM.
-- **En cours :** écran de verrouillage, réglages et navigation (lot F). Tant qu'il n'est pas intégré, les rappels ne sont pas entièrement branchés et les réglages peuvent encore décrire l'app native.
-- **Ensuite :** recette, relecture indépendante, préproduction, essais sur de vrais téléphones.
+- **Intégrés :** tous les lots de développement, A à G.
+- **En cours :** relecture indépendante et recette (lot H).
+- **Ensuite :** préproduction, essais sur de vrais téléphones.
 
 ## Où reprendre
 
@@ -19,8 +19,8 @@ Le travail se fait sur la branche `pwa`, selon [PLAN-PWA.md](../PLAN-PWA.md), qu
 | [Journal et santé](sante.md) | Notes chiffrées, 16 observations, six formulaires dont endométriose, SOPK, périménopause et fertilité. Douleurs par zone avec graphique dans Analyses. | Silhouette de face et de dos, liste accessible et courbe de température sur 14 jours avec observations LH et glaire. Tester le clavier décimal et la persistance après relance. |
 | [Calendrier](planning.md) | Premier début très approximatif dès la saisie des règles, puis horizon de douze mois après trois cycles complets avec incertitude progressive, variations de durée et simulation de séjour ou d’événement. | Dates temporaires sauf enregistrement explicite dans le calendrier chiffré. Pas d’accès à l’agenda du téléphone. Tester les périodes chevauchant deux années et les corrections rétroactives. |
 | [Analyses et conseils](tendances.md) | Symptômes par phase, récurrences prémenstruelles, comparaisons sommeil, stress, sport et énergie, bilan du mois terminé et PDF, conseils et bibliothèque. | Résumé mensuel automatique dans Analyses et rappel facultatif le premier du mois. Les comparaisons sont descriptives. Faire relire les contenus de santé et les seuils avant diffusion. Tester le partage et l’effacement du PDF temporaire. |
-| Plus → Réglages | Thèmes clair, prune, sombre et selon le téléphone. Mode sans règles, pause, mode discret et authentification. | Le mode discret masque au retour, le verrouillage protège l’accès. Contrôler le retour depuis un sélecteur de fichiers, les grands caractères, les contrastes et la barre système. |
-| Rappels personnels | Préparation des protections, symptômes prémenstruels récurrents, contraception, traitement, bilan mensuel et rendez-vous ponctuel. Texte générique. | Sept horaires personnalisés partagés entre contraception et traitement, avec jours de la semaine au choix. Les anciens rappels quotidiens peuvent être retirés séparément. La livraison dépend du système. Tester refus de permission, fuseaux horaires, reprise après redémarrage, pause, suppression et effacement complet. |
+| Plus → Réglages | Thèmes clair, prune, sombre et comme l’appareil. Mode sans règles, pause, mode discret et phrase de verrouillage. | Le mode discret masque au retour, le verrouillage protège l’accès. Contrôler le retour depuis un sélecteur de fichiers, les grands caractères, les contrastes et la barre système. |
+| Rappels personnels | Préparation des protections, symptômes prémenstruels récurrents, contraception, traitement, bilan mensuel et rendez-vous ponctuel. Texte générique. | Sept horaires personnalisés partagés entre contraception et traitement, avec jours de la semaine au choix. Les anciens rappels quotidiens peuvent être retirés séparément. Affichage à l’ouverture sur tous les appareils, export `.ics` pour le calendrier, notifications au mieux dans Chrome sur Android. Tester l’import dans les agendas et les notifications sur un vrai téléphone. |
 | [Import depuis une autre application](../src/backup/README.md) | Plus → Sauvegarde. CSV de Drip ou colonnes courantes, `Daily Entries.csv` de Natural Cycles, `measurement.json` de Clue, JSON de Flo (jours de règles seulement). Même aperçu et même fusion que la restauration `.lunea`. | **Aucun format n’a été vérifié sur un export réel.** Voir la section « Imports ». Tester sur un téléphone avec des fichiers fictifs. |
 
 ## Architecture et points de vigilance
@@ -29,6 +29,8 @@ Le travail se fait sur la branche `pwa`, selon [PLAN-PWA.md](../PLAN-PWA.md), qu
 - `src/contracts/index.ts` conserve le schéma 1 avec des options facultatives. `src/storage/validation.ts` valide les données au chargement et à l’import. Les champs santé et la journée sont enregistrés dans la même transaction. Une absence de saisie reste distincte d’un zéro.
 - `src/features/reminders/plan.ts` calcule les prochaines échéances. La restauration garde les activations locales. Le prochain rappel prémenstruel exige une estimation et des récurrences documentées. Ne pas s’appuyer sur ces notifications comme seul moyen de suivre un traitement.
 - **Stockage** : `src/storage/vault.ts` gère les états et le verrou, `database.ts` les transactions IndexedDB. Ne jamais attendre un calcul cryptographique dans une transaction : elle se fermerait. Une lecture qui échoue est retentée une fois, une écriture jamais.
+- **Verrou et retour** : `src/features/privacy/useJournal.ts` suit l’état du coffre, `erased.ts` est le seul endroit qui efface ce qui est gardé hors du journal, et chaque écran ouvert déclare son retour avec `useBackStep` (`src/platform/back.ts`).
+- **Limite connue** : deux fenêtres qui modifient en même temps les événements du calendrier peuvent s’écraser. Les journées, elles, sont protégées.
 - **Navigation privée** : WebKit n'y garde IndexedDB qu'en mémoire et peut perdre le journal en cours d'usage. Les essais utilisent donc un profil sur disque (`e2e/profile.ts`).
 - **Service worker** : `scripts/build-pwa.mjs` calcule l'empreinte de chaque fichier. Un serveur ou un intermédiaire qui modifie un fichier empêche l'installation hors ligne.
 - **WebKit de Linux** (CI) : `navigator.standalone` y est absent, et une page figée y survit à sa fermeture. Les essais en tiennent compte. Lancer aussi `npm run test:e2e` sur un Mac.
@@ -63,7 +65,7 @@ Tous les titres (`styles.title`, `styles.subtitle`) portent le rôle « titre »
 
 ## Petits mots doux
 
-Dans Plus → Réglages et confidentialité, activer cette option indépendante, désactivée par défaut. Le mercredi et le dimanche à 14 h, le message privilégie l’inconfort émotionnel renseigné le jour même. Un zéro explicite invite à savourer un moment agréable. Sans saisie, la phase du cercle oriente le choix des mots si elle est disponible. Les modes discret et verrouillé utilisent toujours une phrase générale.
+Dans Plus → Réglages et confidentialité, activer cette option indépendante, désactivée par défaut. Le mercredi et le dimanche à partir de 14 h, à l’ouverture de Lunea, le message privilégie l’inconfort émotionnel renseigné le jour même. Un zéro explicite invite à savourer un moment agréable. Sans saisie, la phase du cercle oriente le choix des mots si elle est disponible. Les modes discret et verrouillé utilisent toujours une phrase générale.
 
 Le catalogue de `src/features/reminders/messages.ts` contient 77 messages répartis en sept groupes de onze. La rotation dépend de la date, sans stockage supplémentaire. Chaque groupe compte un nombre impair de variantes pour que les mercredis seuls ou les dimanches seuls parcourent aussi toute la liste.
 
