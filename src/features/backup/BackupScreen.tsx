@@ -1,17 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import type { DataSnapshot, ImportPreview, JournalRepository, RepositorySnapshot } from '../../contracts';
 import type { PickedFile } from '../../contracts/platform';
 import { decryptBackup, lastBackupDate, pickBackupFile, pickCsv, prepareBackup, recordBackup, saveBackup, type CsvImportReport, type PreparedBackup } from '../../backup';
 import { Button, Card, Input, useTheme } from '../../ui';
 import { longDate } from './dates';
+import { StorageStatus } from './StorageStatus';
 
 type Zone = 'export' | 'restore' | 'import';
 const formats: Record<CsvImportReport['format'], string> = {
   drip: 'format Drip', clue: 'format Clue', naturalcycles: 'format Natural Cycles', flo: 'format Flo', generic: 'colonnes courantes',
 };
 
-export function BackupScreen({ snapshot, repository, onChanged }: { snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void> }) {
+export function BackupScreen({ snapshot, repository, onChanged, onBusy }: { snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void>; onBusy: (busy: boolean) => void }) {
   const { colors, styles } = useTheme();
   const [last, setLast] = useState(() => lastBackupDate());
   const [phrase, setPhrase] = useState('');
@@ -23,6 +24,8 @@ export function BackupScreen({ snapshot, repository, onChanged }: { snapshot: Re
   const [preview, setPreview] = useState<{ zone: Zone; data: ImportPreview; report?: CsvImportReport } | null>(null);
   const [busy, setBusy] = useState<{ zone: Zone; text: string } | null>(null);
   const [message, setMessage] = useState<{ zone: Zone; text: string; error?: boolean } | null>(null);
+
+  useEffect(() => { onBusy(!!busy); return () => onBusy(false); }, [busy, onBusy]);
 
   // `job` starts within the tap itself: the file picker and the share sheet both require it.
   async function run(zone: Zone, waiting: string, job: () => Promise<string | void>) {
@@ -96,6 +99,7 @@ export function BackupScreen({ snapshot, repository, onChanged }: { snapshot: Re
     <Text accessibilityRole="header" style={styles.title}>Sauvegarde</Text>
     <Text style={styles.text}>Votre journal est enregistré dans ce navigateur. Effacer ses données, supprimer Lunea ou perdre l’appareil peut le faire disparaître. Un fichier de sauvegarde gardé ailleurs est votre seule protection.</Text>
     <Text style={styles.label}>{last ? `Dernière sauvegarde confirmée : ${longDate(last)}` : 'Aucune sauvegarde confirmée sur cet appareil.'}</Text>
+    <StorageStatus />
 
     <Card>
       <Text accessibilityRole="header" style={styles.subtitle}>Sauvegarder</Text>
@@ -129,8 +133,8 @@ export function BackupScreen({ snapshot, repository, onChanged }: { snapshot: Re
     {review('restore')}
 
     <Card>
-      <Text accessibilityRole="header" style={styles.subtitle}>Changer de téléphone</Text>
-      <Text style={styles.text}>1. Sur l’ancien téléphone, préparez puis partagez une sauvegarde.{'\n'}2. Sur le nouveau, installez Lunea sur l’écran d’accueil et ouvrez-la depuis son icône.{'\n'}3. Dans Plus → Sauvegardes, choisissez le fichier et saisissez la même phrase secrète.{'\n'}4. Contrôlez le nouveau journal avant d’effacer l’ancien, puis supprimez les copies envoyées par messagerie.</Text>
+      <Text accessibilityRole="header" style={styles.subtitle}>Changer d’appareil</Text>
+      <Text style={styles.text}>1. Sur l’ancien appareil, préparez puis partagez une sauvegarde.{'\n'}2. Sur le nouveau, installez Lunea sur l’écran d’accueil et ouvrez-la depuis son icône.{'\n'}3. Dans Plus → Sauvegardes, choisissez le fichier et saisissez la même phrase secrète.{'\n'}4. Contrôlez le nouveau journal avant d’effacer l’ancien, puis supprimez les copies envoyées par messagerie.</Text>
       <Text style={styles.muted}>Lunea installée et Lunea ouverte dans un onglet peuvent avoir deux journaux séparés. Restaurez toujours dans l’application installée.</Text>
     </Card>
 

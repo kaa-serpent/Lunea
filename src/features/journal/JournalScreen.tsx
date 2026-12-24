@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { showDialog } from '../../platform/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { CustomField, Flow, JournalEntry, JournalRepository, RepositorySnapshot, Symptom, addDays, isCivilDate, localToday } from '../../contracts';
 import { CycleRing } from '../insights/CycleRing';
 import { DailyGuide } from '../insights/DailyGuide';
 import { HealthPanel } from './HealthPanel';
 import { matchesMeasure, measureId, measureKeys, prepareObservations } from './health';
 import { analyzeCycles } from '../insights/analysis';
+import { messageOf } from '../privacy/messages';
+import { alone } from './alone';
+import { differences, sameVersion } from './draft';
 import { Button, Card, Icon, Choice, Input, symptomLabels as labels, intensityLabels, pressedState, useTheme, type Theme } from '../../ui';
 
 const flowLabels: Record<Flow, string> = { none: 'Absent', light: 'Léger', medium: 'Moyen', heavy: 'Abondant' };
@@ -30,20 +33,23 @@ function parseNumberText(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function JournalScreen({ snapshot, repository, onChanged, initialDate, onDraftStateChange }: { snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void>; initialDate?: string; onDraftStateChange?: (state: { dirty: boolean; busy: boolean }) => void }) {
+export function JournalScreen({ snapshot, repository, onChanged, initialDate, onDraftStateChange, footer }: { footer?: React.ReactNode; snapshot: RepositorySnapshot; repository: JournalRepository; onChanged: () => Promise<void>; initialDate?: string; onDraftStateChange?: (state: { dirty: boolean; busy: boolean }) => void }) {
   const theme = useTheme();
   const { colors, styles } = theme;
   const local = React.useMemo(() => makeStyles(theme), [theme]);
   const [date, setDate] = useState(initialDate ?? localToday());
   const [dateInput, setDateInput] = useState(initialDate ?? localToday());
   const [draft, setDraft] = useState<Partial<JournalEntry>>(snapshot.entries.find(e => e.date === (initialDate ?? localToday())) ?? {});
+  /** Version of the day the draft started from. */
+  const [base, setBase] = useState<JournalEntry | undefined>(() => snapshot.entries.find(e => e.date === date));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const keyboardHost = useRef<View>(null);
   const insets = useSafeAreaInsets();
   const [keyboardOffset, setKeyboardOffset] = useState(0);
-  useEffect(() => { onDraftStateChange?.({ dirty, busy }); }, [dirty, busy, onDraftStateChange]);
+  // Known before anything else can happen: the lock drops a journal without a draft.
+  useLayoutEffect(() => { onDraftStateChange?.({ dirty, busy }); }, [dirty, busy, onDraftStateChange]);
   const [editingDate, setEditingDate] = useState(false);
   const [showSymptoms, setShowSymptoms] = useState(false);
   const [showHealth, setShowHealth] = useState(false);
@@ -54,6 +60,9 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
   const [numberText, setNumberText] = useState<Record<string, string>>({});
   const [fieldType, setFieldType] = useState<CustomField['type']>('text');
   const existing = snapshot.entries.find(e => e.date === date);
+  const conflict = dirty && !busy && !sameVersion(base, existing);
+  // Without a draft to protect, simply follow what is saved. Only on a new reading: after a save that could not be read again, the previous one is stale.
+  useEffect(() => { if (!dirty && !sameVersion(base, existing)) adopt(existing); }, [existing]);
   const activeFields = snapshot.customFields.filter(f => !f.archived && !matchesMeasure(f));
   const healthCount = measureKeys.filter(key => draft.customValues?.[measureId(key)] !== undefined).length;
   const symptomCount = Object.values(draft.symptoms ?? {}).filter(value => value !== undefined).length;
@@ -62,12 +71,13 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
   const analysis = React.useMemo(() => analyzeCycles(snapshot.entries.filter(entry => entry.date <= today), snapshot.settings.predictionsPaused), [snapshot, today]);
   const displayDate = new Date(`${date}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+  function adopt(entry: JournalEntry | undefined) { setBase(entry); setDraft(entry ?? {}); setNumberText({}); setError(''); setDirty(false); }
   function changeDraft(next: Partial<JournalEntry>) { if (busy) return; setDraft(next); setDirty(true); }
   function chooseDate(next: string) {
     if (busy) return;
     if (!isCivilDate(next)) { setError('Choisissez une date valide au format AAAA-MM-JJ.'); return; }
     if (next === date) { setEditingDate(false); return; }
-    const apply = () => { setDate(next); setDateInput(next); setDraft(snapshot.entries.find(e => e.date === next) ?? {}); setError(''); setDirty(false); setEditingDate(false); };
+    const apply = () => { setDate(next); setDateInput(next); adopt(snapshot.entries.find(e => e.date === next)); setEditingDate(false); };
     if (dirty) showDialog('Changer de journée ?', 'Les modifications de cette journée ne sont pas encore enregistrées.', [{ text: 'Rester', style: 'cancel' }, { text: 'Changer sans enregistrer', style: 'destructive', onPress: apply }]);
     else apply();
   }
@@ -92,13 +102,20 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
         const text = numberText[field.id]?.trim();
         if (field.type === 'number' && text && parseNumberText(text) === null) throw new Error(`Valeur numérique invalide pour « ${field.label} ».`);
       }
-      const now = new Date().toISOString();
-      const old = snapshot.entries.find(e => e.date === date);
-      const { customValues, newFields } = prepareObservations(draft.customValues ?? {}, snapshot.customFields, now);
-      await repository.saveEntry({ id: old?.id ?? crypto.randomUUID(), date, symptoms: {}, notes: '', ...draft, customValues, createdAt: old?.createdAt ?? now, updatedAt: now }, newFields);
-      await onChanged(); setDirty(false);
-      showDialog('Journal enregistré', 'Votre saisie a été enregistrée sur cet appareil.');
-    } catch (e) { setError(e instanceof Error ? e.message : 'Enregistrement impossible.'); }
+      const saved = await alone(async () => {
+        const current = await repository.snapshot(), old = current.entries.find(e => e.date === date);
+        if (!sameVersion(base, old)) return false;
+        const now = new Date().toISOString();
+        const { customValues, newFields } = prepareObservations(draft.customValues ?? {}, current.customFields, now);
+        const entry: JournalEntry = { symptoms: {}, notes: '', ...draft, id: old?.id ?? crypto.randomUUID(), date, customValues, createdAt: old?.createdAt ?? now, updatedAt: now };
+        await repository.saveEntry(entry, newFields);
+        setBase(entry); setDraft(entry); setDirty(false);
+        return true;
+      });
+      await onChanged();
+      // Otherwise the screen, now up to date, asks which version to keep.
+      if (saved) showDialog('Journal enregistré', 'Votre saisie a été enregistrée sur cet appareil.');
+    } catch (e) { setError(messageOf(e)); }
     finally { setBusy(false); }
   }
   async function addField() {
@@ -108,14 +125,23 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
       const now = new Date().toISOString();
       await repository.upsertField({ id: crypto.randomUUID(), label: fieldLabel.trim(), type: fieldType, archived: false, createdAt: now, updatedAt: now });
       setFieldLabel(''); await onChanged(); setShowFieldCreator(false);
-    } catch (e) { setError(String(e)); }
+    } catch (e) { setError(messageOf(e)); }
     finally { setBusy(false); }
   }
   function deleteDay() {
     showDialog('Supprimer la journée ?', date, [{ text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => {
       if (!existing) return;
       setBusy(true); setError('');
-      void repository.deleteEntry(existing.id).then(onChanged).then(() => { setDraft({}); setDirty(false); }).catch(e => setError(String(e))).finally(() => setBusy(false));
+      void alone(async () => {
+        const current = (await repository.snapshot()).entries.find(e => e.date === date);
+        if (!sameVersion(base, current)) return false;
+        await repository.deleteEntry(existing.id);
+        adopt(undefined);
+        return true;
+      }).then(async deleted => {
+        await onChanged();
+        if (!deleted) showDialog('Journée non supprimée', 'Elle vient de changer dans une autre fenêtre. Vérifiez-la avant de la supprimer.');
+      }).catch(e => setError(messageOf(e))).finally(() => setBusy(false));
     } }]);
   }
 
@@ -203,10 +229,18 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
         </>}
       </Card>
       {existing && <Button title="Supprimer cette journée" variant="secondary" disabled={busy} onPress={deleteDay} />}
+      {footer}
     </ScrollView>
     <View style={local.footer}>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      <Button title={busy ? 'Enregistrement…' : dirty ? 'Enregistrer les modifications' : existing ? 'Enregistrer à nouveau' : 'Enregistrer la journée'} disabled={busy} onPress={() => void save()} />
+      {conflict ? <>
+        <View role="alert" style={{ gap: 4 }}>
+          <Text style={styles.label}>{existing ? 'Cette journée a changé dans une autre fenêtre' : 'Cette journée a été supprimée dans une autre fenêtre'}</Text>
+          <Text style={styles.muted}>{existing ? `Différences avec votre saisie : ${differences(draft, existing).join(', ') || 'aucune'}. Quelle version garder ?` : 'Votre saisie n’est pas enregistrée. Voulez-vous la garder ?'}</Text>
+        </View>
+        <Button title="Garder ma saisie" onPress={() => setBase(existing)} />
+        <Button title={existing ? 'Prendre la version enregistrée' : 'Abandonner ma saisie'} variant="secondary" onPress={() => adopt(existing)} />
+      </> : <Button title={busy ? 'Enregistrement…' : dirty ? 'Enregistrer les modifications' : existing ? 'Enregistrer à nouveau' : 'Enregistrer la journée'} disabled={busy} onPress={() => void save()} />}
     </View>
   </KeyboardAvoidingView></View>;
 }

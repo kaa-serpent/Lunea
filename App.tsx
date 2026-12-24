@@ -1,82 +1,92 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StatusBar, useColorScheme, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DialogHost, showDialog } from './src/platform/dialog';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { JournalRepository, RepositorySnapshot } from './src/contracts';
-import { vault } from './src/storage';
 import { JournalScreen } from './src/features/journal/JournalScreen';
 import { CalendarScreen } from './src/features/calendar/CalendarScreen';
+import { BackupReminder } from './src/features/backup/BackupReminder';
 import { BackupScreen } from './src/features/backup/BackupScreen';
 import { InsightsScreen } from './src/features/insights/InsightsScreen';
 import { ContraceptionScreen } from './src/features/contraception/ContraceptionScreen';
 import { ReportScreen } from './src/features/report/ReportScreen';
-import { PrivacyGate, SettingsScreen } from './src/features/privacy';
+import { Cover, FailedScreen, LockScreen, SettingsScreen, UnreadableScreen, useJournal } from './src/features/privacy';
+import { rememberedTheme, rememberTheme } from './src/features/privacy/device';
 import { KindnessBanner } from './src/features/reminders/KindnessBanner';
-import { syncReminders } from './src/features/reminders';
+import { backTarget, isTool, type Tab } from './src/navigation';
+import { useBackStep } from './src/platform/back';
+import { useKeyboardArea } from './src/platform/viewport';
+import { UpdateBanner } from './src/pwa/UpdateBanner';
 import { Button, Icon, themes, ThemeContext, type Theme } from './src/ui';
 
-type Tab = 'journal' | 'calendar' | 'insights' | 'contraception' | 'more' | 'backup' | 'report' | 'settings';
 const tabs = [
   ['journal', 'Journal', 'book-outline'], ['calendar', 'Calendrier', 'calendar-outline'],
   ['insights', 'Analyses', 'stats-chart-outline'], ['contraception', 'Contraception', 'medical-outline'],
   ['more', 'Plus', 'ellipsis-horizontal'],
 ] as const;
 const tools = [
-  ['settings', 'Réglages et confidentialité', 'Rappels, verrouillage et prévisions', 'options-outline'],
+  ['settings', 'Réglages et confidentialité', 'Verrouillage, rappels et prévisions', 'options-outline'],
   ['backup', 'Sauvegardes', 'Exporter ou restaurer une copie chiffrée', 'shield-checkmark-outline'],
-  ['report', 'Rapport PDF', 'Choisir la période et les données à inclure', 'document-text-outline'],
+  ['report', 'Rapport', 'Choisir la période et les données à inclure', 'document-text-outline'],
 ] as const;
 
-export function backTarget(tab: Tab): Tab | null {
-  if (tab === 'backup' || tab === 'report' || tab === 'settings') return 'more';
-  return tab === 'journal' ? null : 'journal';
-}
-
 export default function App() {
-  const [repository, setRepository] = useState<JournalRepository | null>(null);
-  const [saved, setSnapshot] = useState<RepositorySnapshot | null>(null);
-  const snapshot = React.useMemo(() => saved?.settings.periodFree
-    ? { ...saved, settings: { ...saved.settings, predictionsPaused: true } } : saved, [saved]);
-  const device = useColorScheme();
-  const preference = saved?.settings.theme ?? 'light';
-  const theme = themes[preference === 'system' ? (device === 'dark' ? 'dark' : 'light') : preference];
-  const { colors, styles } = theme;
-  const shell = React.useMemo(() => makeShell(theme), [theme]);
-  const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('journal');
-  // TODO(lot F): drive backTarget from the History API.
   const [date, setDate] = useState<string | undefined>();
   const [journalVersion, setJournalVersion] = useState(0);
   const [draftState, setDraftState] = useState({ dirty: false, busy: false });
-  const [notice, setNotice] = useState('');
-  const load = useCallback(async () => {
-    setError('');
-    try {
-      const repo = await vault.open();
-      const data = await repo.snapshot();
-      setRepository(repo); setSnapshot(data);
-      await syncReminders(data.settings, data.entries).then(ok => setNotice(ok ? '' : 'Notifications non autorisées.')).catch(() => setNotice('Rappels indisponibles. Vérifiez les réglages.'));
-    } catch (e) {
-      if (__DEV__) console.warn('Lunea : ouverture du journal impossible.', e);
-      setError('Impossible d’ouvrir votre journal pour le moment.');
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-  const refresh = async () => {
-    if (repository) {
-      // The write already succeeded: a failed re-read must not be reported as a failed save.
-      let data: RepositorySnapshot;
-      try { data = await repository.snapshot(); } catch { setNotice('Données enregistrées, mais l’affichage n’a pas pu être actualisé. Relancez l’application.'); return; }
-      setSnapshot(data);
-      await syncReminders(data.settings, data.entries).then(ok => setNotice(ok ? '' : 'Notifications non autorisées.')).catch(() => setNotice('Rappels indisponibles. Vérifiez les réglages.'));
-    }
-  };
-  const refreshFromTools = async () => {
-    await refresh();
-    // Discard the cached draft after an external restore, erase or settings change.
-    setJournalVersion(version => version + 1);
-  };
-  const moreSelected = ['more', 'backup', 'report', 'settings'].includes(tab);
+  const [toolBusy, setToolBusy] = useState(false);
+  const unsaved = draftState.dirty || draftState.busy;
+  // A chosen backup file or a report being prepared survives the lock too: Android hides the page behind its file picker.
+  const journal = useJournal({ busy: draftState.busy, keep: unsaved || tab === 'backup' || tab === 'report' });
+  const { gate, content, visible, notice } = journal;
+  const saved = React.useMemo(() => content && { ...content.snapshot, settings: { ...content.snapshot.settings, lockEnabled: journal.protectedByPhrase } },
+    [content, journal.protectedByPhrase]);
+  const snapshot = React.useMemo(() => saved?.settings.periodFree
+    ? { ...saved, settings: { ...saved.settings, predictionsPaused: true } } : saved, [saved]);
+
+  const device = useColorScheme();
+  const preference = saved ? saved.settings.theme ?? 'light' : rememberedTheme();
+  const theme = themes[preference === 'system' ? (device === 'dark' ? 'dark' : 'light') : preference];
+  const { colors, styles } = theme;
+  const shell = React.useMemo(() => makeShell(theme), [theme]);
+  useEffect(() => { if (saved) rememberTheme(preference); }, [saved, preference]);
+  useEffect(() => {
+    // Around the page: system bar, overscroll, scrollbars.
+    document.documentElement.style.background = colors.background;
+    document.documentElement.style.colorScheme = theme === themes.dark ? 'dark' : 'light';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.background);
+  }, [theme, colors]);
+
+  const keyboard = useKeyboardArea();
+  const [bannerHeight, setBannerHeight] = useState(0);
+  const open = gate.step === 'open' && !!content;
+  const concealed = !visible || (open && journal.covered);
+
+  useBackStep(unsaved, 'draft', () => {
+    if (draftState.busy) return;
+    showDialog('Abandonner votre saisie ?', 'La journée n’est pas enregistrée. Si vous l’abandonnez, un nouveau retour quittera Lunea.', [
+      { text: 'Rester', style: 'cancel' }, { text: 'Abandonner la saisie', style: 'destructive', onPress: () => setJournalVersion(version => version + 1) },
+    ]);
+  });
+  const goBack = () => setTab(current => backTarget(current) ?? current);
+  useBackStep(open && tab !== 'journal', 'tab', goBack);
+  useBackStep(open && isTool(tab), 'tool', goBack);
+  useEffect(() => {
+    if (!unsaved) return;
+    // Closing or reloading a browser tab. Phones often skip this question.
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+
+  // The pressed button may have gone with its screen: keyboards and screen readers continue from the new one.
+  const main = useRef<View>(null), previousTab = useRef(tab);
+  useEffect(() => {
+    if (previousTab.current === tab) return;
+    previousTab.current = tab;
+    if (!document.activeElement || document.activeElement === document.body) main.current?.focus();
+  }, [tab]);
+
   const replaceDraft = (action: () => void) => {
     if (draftState.busy) {
       showDialog('Enregistrement en cours', 'Patientez avant d’ouvrir une autre journée ou un outil.');
@@ -88,53 +98,72 @@ export default function App() {
       ]);
     } else action();
   };
-  const openTool = (next: Tab) => replaceDraft(() => { setJournalVersion(version => version + 1); setTab(next); });
-  return <ThemeContext.Provider value={theme}><StatusBar barStyle={theme === themes.dark ? "light-content" : "dark-content"} /><SafeAreaProvider><SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-    {!snapshot || !repository ? <View style={[styles.page, { flex: 1, justifyContent: 'center' }]}>
-      <Text accessibilityRole="header" style={styles.title}>Lunea</Text>
-      {error ? <><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Text style={styles.text}>Vos données sont conservées. Vous pouvez réessayer sans les effacer.</Text><Button title="Réessayer" onPress={() => void load()} /></>
-        : <><ActivityIndicator color={colors.accent} /><Text style={styles.text}>Ouverture de votre journal…</Text></>}
-    </View> : <PrivacyGate discreet={!!snapshot.settings.discreet}>
+  const openTool = useCallback((next: Tab) => { setJournalVersion(version => version + 1); setTab(next); }, []);
+  const openBackup = () => replaceDraft(() => openTool('backup'));
+
+  return <ThemeContext.Provider value={theme}><StatusBar barStyle={theme === themes.dark ? 'light-content' : 'dark-content'} /><SafeAreaProvider>
+    <View style={[{ backgroundColor: colors.background }, keyboard ? { height: keyboard.height, marginTop: keyboard.top } : { flex: 1 }]}>
+    {/* The banner fills the top safe area by itself. */}
+    <View onLayout={event => setBannerHeight(event.nativeEvent.layout.height)}><UpdateBanner blocked={unsaved || toolBusy} /></View>
+    <SafeAreaView edges={bannerHeight > 0 ? ['left', 'right', 'bottom'] : ['top', 'left', 'right', 'bottom']} style={{ flex: 1 }}>
+    {/* Hidden rather than removed, so that drafts and file choices survive. Once locked, only those remain in the page. */}
+    {content && snapshot && saved && <View style={[shell.content, (!open || concealed) && { display: 'none' }]} aria-hidden={!open || concealed}>
       <View style={shell.brand}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Image source={require('./assets/lunea-logo.png')} style={{ width: 36, height: 36, borderRadius: 12 }} accessible={false} /><Text style={shell.wordmark}>lunea</Text></View><Text style={styles.label}>{tabs.find(([key]) => key === tab)?.[1] ?? ''}</Text></View>
-      {snapshot.settings.encouragementsEnabled && <KindnessBanner />}
-      {!!notice && <Text accessibilityRole="alert" style={[styles.muted, { paddingHorizontal: 20 }]}>{notice}</Text>}
-      <View style={{ flex: 1 }}>
-        <View style={{ flex: 1, display: tab === 'journal' ? 'flex' : 'none' }}
+      {open && !concealed && <KindnessBanner />}
+      {!!notice && <View style={{ paddingHorizontal: 20, paddingBottom: 8, gap: 8 }}>
+        <Text accessibilityRole="alert" style={styles.muted}>{notice.text}</Text>
+        {notice.retry && <Button title="Réessayer" variant="secondary" onPress={journal.retry} />}
+      </View>}
+      <View ref={main} tabIndex={-1} style={[{ flex: 1 }, { outlineStyle: 'none' } as object]}>
+        {(open || unsaved) && <View style={{ flex: 1, display: tab === 'journal' ? 'flex' : 'none' }}
           pointerEvents={tab === 'journal' ? 'auto' : 'none'} aria-hidden={tab !== 'journal'}>
-          <JournalScreen key={`${date ?? 'today'}:${journalVersion}`} snapshot={snapshot} repository={repository} onChanged={refresh} initialDate={date} onDraftStateChange={setDraftState} />
-        </View>
-        {tab === 'calendar' && <CalendarScreen snapshot={snapshot} saveEvents={async events => { await repository.updateSettings({ events }); await refresh(); }} onSelect={d => replaceDraft(() => { setDate(d); setJournalVersion(version => version + 1); setTab('journal'); })} />}
-        {tab === 'insights' && <InsightsScreen snapshot={snapshot} />}
-        {tab === 'contraception' && <ContraceptionScreen />}
-        {tab === 'more' && <ScrollView contentContainerStyle={styles.page}>
+          <JournalScreen key={`${date ?? 'today'}:${journalVersion}:${journal.erasures}`} snapshot={snapshot} repository={content.repository} onChanged={journal.refresh} initialDate={date} onDraftStateChange={setDraftState}
+            footer={<BackupReminder entries={snapshot.entries} onOpen={openBackup} />} />
+        </View>}
+        {open && tab === 'calendar' && <CalendarScreen snapshot={snapshot} saveEvents={async events => { await content.repository.updateSettings({ events }); await journal.refresh(); }} onSelect={d => replaceDraft(() => { setDate(d); setJournalVersion(version => version + 1); setTab('journal'); })} />}
+        {open && tab === 'insights' && <InsightsScreen snapshot={snapshot} />}
+        {open && tab === 'contraception' && <ContraceptionScreen />}
+        {open && tab === 'more' && <ScrollView contentContainerStyle={styles.page}>
           <Text accessibilityRole="header" style={styles.title}>Mon espace</Text>
           {tools.map(([key, title, detail, icon]) =>
-            <Pressable key={key} accessibilityRole="button" onPress={() => key === 'report' ? setTab(key) : openTool(key)}
+            <Pressable key={key} accessibilityRole="button" onPress={() => key === 'report' ? setTab(key) : replaceDraft(() => openTool(key))}
               style={({ pressed }) => [shell.tool, pressed && { opacity: 0.65 }]}>
               <Icon name={icon} size={24} color={colors.accent} />
               <View style={{ flex: 1, gap: 5 }}><Text style={styles.label}>{title}</Text><Text style={styles.muted}>{detail}</Text></View>
               <Icon name="chevron-forward" size={18} color={colors.muted} />
             </Pressable>)}
+          <BackupReminder entries={snapshot.entries} onOpen={openBackup} />
         </ScrollView>}
-        {['backup', 'report', 'settings'].includes(tab) && <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}><Button variant="secondary" title="‹ Retour à mon espace" onPress={() => setTab('more')} /></View>}
-        {tab === 'backup' && <BackupScreen snapshot={snapshot} repository={repository} onChanged={refreshFromTools} />}
+        {isTool(tab) && <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}><Button variant="secondary" title="‹ Retour à mon espace" onPress={() => setTab('more')} /></View>}
+        {tab === 'backup' && <BackupScreen snapshot={snapshot} repository={content.repository} onChanged={journal.refresh} onBusy={setToolBusy} />}
         {tab === 'report' && <ReportScreen snapshot={snapshot} />}
-        {tab === 'settings' && <SettingsScreen snapshot={saved!} repository={repository} onChanged={refreshFromTools} />}
+        {open && tab === 'settings' && <SettingsScreen snapshot={saved} repository={content.repository} onChanged={journal.check} onErased={journal.erased} onBackup={openBackup} onBusy={setToolBusy} />}
       </View>
       <View accessibilityRole="tablist" style={shell.navigation}>{tabs.map(([key, label, icon]) => {
-        const selected = key === 'more' ? moreSelected : tab === key;
+        const selected = key === 'more' ? tab === 'more' || isTool(tab) : tab === key;
         return <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} aria-selected={selected} onPress={() => setTab(key)}
           style={({ pressed }) => [shell.tab, selected && { backgroundColor: colors.accentSoft }, pressed && { opacity: 0.7 }]}>
           <Icon name={icon} size={23} color={selected ? colors.accent : colors.muted} />
           <Text maxFontSizeMultiplier={1.3} style={[shell.tabLabel, selected && { color: colors.accent, fontWeight: '700' }]}>{key === 'contraception' ? 'Contra­ception' : label}</Text>
         </Pressable>;
       })}</View>
-    </PrivacyGate>}
-    <DialogHost />
-  </SafeAreaView></SafeAreaProvider></ThemeContext.Provider>;
+    </View>}
+    {concealed ? <Cover onReveal={visible ? journal.reveal : undefined} />
+      : gate.step === 'failed' ? <FailedScreen message={gate.message} onRetry={journal.retry} />
+      : gate.step === 'locked' ? <LockScreen onUnlock={journal.unlock} onErase={journal.eraseForgotten} />
+      : gate.step === 'unreadable' ? <UnreadableScreen recoverable={gate.recoverable} onRecover={journal.recover} onErase={journal.eraseForgotten} onRetry={journal.retry} />
+      : !open && <View role="status" style={[styles.page, { flex: 1, justifyContent: 'center' }]}>
+        <Text accessibilityRole="header" style={styles.title}>Lunea</Text>
+        <ActivityIndicator color={colors.accent} /><Text style={styles.text}>Ouverture de votre journal…</Text>
+      </View>}
+    </SafeAreaView></View>
+    <DialogHost concealed={concealed} />
+  </SafeAreaProvider></ThemeContext.Provider>;
 }
 
 const makeShell = ({ colors }: Theme) => StyleSheet.create({
+  // Lines stay readable on a wide screen.
+  content: { flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center' },
   brand: { paddingHorizontal: 22, paddingVertical: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   wordmark: { color: colors.accent, fontSize: 28, fontWeight: '600', letterSpacing: -1.5 },
   navigation: { flexDirection: 'row', paddingHorizontal: 8, paddingVertical: 3, gap: 4, backgroundColor: colors.paper, borderTopWidth: 1, borderTopColor: colors.line },
