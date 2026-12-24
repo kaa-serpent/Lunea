@@ -14,6 +14,7 @@ Version `4c0d5a3`, données fictives uniquement. **Aucun essai sur un vrai iPhon
 
 - **Persistance :** le journal est retrouvé après rechargement et après fermeture complète du navigateur, avec un profil enregistré sur disque.
 - **Navigation privée :** WebKit perd le journal en cours d'usage (8 essais sur 8, contre aucun sur 8 avec un profil sur disque). Lunea ne doit pas être utilisée ainsi.
+- **Après un téléchargement :** le WebKit de Playwright peut perdre une valeur écrite aussitôt dans `localStorage`, même sans le code de Lunea (16 essais sur 24). Le journal, dans IndexedDB, n'a pas été touché. Sur iPhone, vérifier que la date de dernière sauvegarde reste affichée après confirmation.
 - **Hors ligne :** l'app se recharge et prépare une sauvegarde, serveur arrêté.
 
 **Non vérifié :** installation réelle, mode avion, partage de fichiers, durée d'Argon2id sur téléphone, lecteurs d'écran et conservation après sept jours sans ouverture. La liste complète est dans la section 7 de [PLAN-PWA.md](PLAN-PWA.md).

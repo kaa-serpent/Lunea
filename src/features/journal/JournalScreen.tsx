@@ -122,7 +122,7 @@ export function JournalScreen({ snapshot, repository, onChanged, initialDate, on
   return <View ref={keyboardHost} style={{ flex: 1 }} onLayout={event => {
     if (event.nativeEvent.layout.height > 0) keyboardHost.current?.measureInWindow((_x, y) => setKeyboardOffset(y));
   }}><KeyboardAvoidingView style={{ flex: 1 }} keyboardVerticalOffset={keyboardOffset + (Platform.OS === 'android' ? insets.top : 0)} behavior="padding">
-    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <View style={local.daySummary}>
         <View style={local.dateRow}>
           <Pressable accessibilityRole="button" accessibilityLabel="Jour précédent" disabled={busy} style={local.arrow} onPress={() => moveDate(-1)}>

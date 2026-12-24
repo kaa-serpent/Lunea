@@ -95,8 +95,10 @@ async function download(page: Page) {
   await prepare(page);
   const event = page.waitForEvent('download');
   await save(page).click();
-  const file = await event;
-  return { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') };
+  const file = await event, text = await readFile(await file.path(), 'utf8');
+  // Playwright's WebKit loses what localStorage receives right after any download, even from a blank page.
+  if (test.info().project.name === 'iphone') await page.waitForTimeout(1_000);
+  return { name: file.suggestedFilename(), text };
 }
 
 test('exporte par téléchargement dans un worker, puis restaure', async ({ page }) => {

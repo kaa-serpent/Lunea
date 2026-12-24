@@ -17,8 +17,8 @@ Document destiné à un agent orchestrateur et à son équipe. Rédigé le 24 d�
 
 | Lot | État |
 | --- | --- |
-| A Socle, B Coffre, C Sauvegarde, D PWA hors ligne, E Hébergement | Intégrés dans `pwa` |
-| F Coquille et confidentialité, G Rappels, rapport, ANSM | En cours |
+| A Socle, B Coffre, C Sauvegarde, D PWA hors ligne, E Hébergement, G Rappels, rapport, ANSM | Intégrés dans `pwa` |
+| F Coquille et confidentialité, avec les branchements de G | En cours |
 | H Recette et documentation, revue indépendante | À faire |
 | Préproduction (G3), essais sur téléphones, production (G4) | À faire, accord explicite requis |
 
