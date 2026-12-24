@@ -1,0 +1,64 @@
+#cloud-config
+# Modèle SANS jeton. Copier hors du dépôt, puis remplacer REMPLACER_PAR_LE_JETON_DU_TUNNEL.
+# La copie remplie est confidentielle : OpenStack la garde dans les métadonnées de la VM.
+hostname: lunea-prod
+ssh_pwauth: false
+disable_root: true
+# Indispensable sur 512 Mo, prudent sur 1 Go.
+swap:
+  filename: /swapfile
+  size: 1073741824
+  maxsize: 1073741824
+write_files:
+  - path: /etc/cloudflared/tunnel-token
+    owner: root:root
+    permissions: '0600'
+    content: |
+      REMPLACER_PAR_LE_JETON_DU_TUNNEL
+  - path: /etc/systemd/system/cloudflared.service
+    content: |
+      [Unit]
+      Description=Tunnel Cloudflare de Lunea
+      Wants=network-online.target
+      After=network-online.target
+      [Service]
+      ExecStart=/usr/bin/cloudflared --no-autoupdate --loglevel warn tunnel run --token-file /etc/cloudflared/tunnel-token
+      Restart=always
+      RestartSec=5s
+      [Install]
+      WantedBy=multi-user.target
+  # Une requête pour un nom inconnu est coupée, sans journal.
+  - path: /etc/nginx/conf.d/00-lunea-defaut.conf
+    content: |
+      server { listen 127.0.0.1:80 default_server; server_name _; access_log off; return 444; }
+  - path: /etc/docker/daemon.json
+    content: |
+      { "log-driver": "local", "log-opts": { "max-size": "1m", "max-file": "2" } }
+  - path: /etc/systemd/journald.conf.d/lunea.conf
+    content: |
+      [Journal]
+      SystemMaxUse=64M
+  - path: /etc/sysctl.d/60-lunea.conf
+    content: |
+      vm.swappiness=20
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - nginx
+  - docker.io
+  - docker-compose-v2
+  - unattended-upgrades
+runcmd:
+  - [bash, -ec, 'sysctl --system >/dev/null; systemctl restart systemd-journald']
+  - [bash, -ec, 'install -d -m 0755 /usr/share/keyrings; curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg -o /usr/share/keyrings/cloudflare-main.gpg']
+  - [bash, -ec, 'echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" > /etc/apt/sources.list.d/cloudflared.list; apt-get update; apt-get install -y cloudflared']
+  - [bash, -ec, 'rm -f /etc/nginx/sites-enabled/default; nginx -t; systemctl enable nginx docker; systemctl restart nginx docker']
+  - [bash, -ec, 'systemctl daemon-reload; systemctl enable --now ssh cloudflared']
+  - [bash, -ec, 'git clone --branch pwa https://github.com/kaa-serpent/Lunea.git /opt/lunea']
+  - [bash, -ec, 'systemctl is-active --quiet ssh nginx docker cloudflared; swapon --show | grep -q /swapfile; echo LUNEA_AMORCAGE_PRET']

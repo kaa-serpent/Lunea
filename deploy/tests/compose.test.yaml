@@ -1,0 +1,15 @@
+# Ajouté à compose.prod.yaml pendant les essais : faux ANSM sous le vrai nom, avec sa propre autorité.
+services:
+  app:
+    volumes:
+      - ${LUNEA_ESSAI:?}/ca.pem:/etc/ssl/certs/ca-certificates.crt:ro
+      - ${LUNEA_ESSAI:?}/nginx.conf:/etc/nginx/nginx.conf:ro
+  ansm:
+    image: ${LUNEA_NODE:?}
+    command: [node, /essai/faux-ansm.mjs, /essai/ca.pem, /essai/cle.pem, "443", "9000"]
+    volumes:
+      - ${LUNEA_ESSAI:?}:/essai:ro
+    ports: ["127.0.0.1:9000:9000"]
+    networks:
+      default:
+        aliases: [ansm.sante.fr]

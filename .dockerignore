@@ -1,0 +1,27 @@
+# Liste blanche : rien d'autre n'entre dans le contexte de construction.
+*
+!App.tsx
+!app.config.ts
+!index.ts
+!metro.config.js
+!package.json
+!package-lock.json
+!playwright.config.ts
+!tsconfig.json
+!vitest.config.ts
+!assets
+!e2e
+!public
+!scripts
+!src
+!deploy
+deploy/*
+!deploy/image
+**/.DS_Store
+**/.env*
+**/node_modules
+**/*.lunea
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore

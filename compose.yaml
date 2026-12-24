@@ -1,0 +1,15 @@
+# Essai local : construit l'image et l'exécute avec les mêmes protections qu'en production.
+#   LUNEA_SHA=$(git rev-parse HEAD) docker compose up --build
+name: lunea-local
+services:
+  app:
+    extends:
+      file: deploy/compose.prod.yaml
+      service: app
+    image: lunea:local
+    pull_policy: build
+    build:
+      context: .
+      target: runtime
+      args:
+        LUNEA_SHA: ${LUNEA_SHA:?définir LUNEA_SHA avec git rev-parse HEAD}

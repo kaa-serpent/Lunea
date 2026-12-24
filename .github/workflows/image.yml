@@ -1,0 +1,66 @@
+name: Image Lunea
+# Seules ces deux branches produisent une image. Rien n'est déployé ici.
+on:
+  push:
+    branches: [main, pwa]
+permissions: {}
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  construire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: shellcheck deploy/deployer.sh deploy/tests/*.sh
+      - name: Logique de déploiement et de retour arrière (système simulé)
+        run: bash deploy/tests/deployer.test.sh
+      - name: Tests et construction de l'image
+        run: docker build --platform linux/amd64 --build-arg LUNEA_SHA="$GITHUB_SHA" -t "lunea:$GITHUB_SHA" .
+      - name: Essais de l'image
+        run: bash deploy/tests/image.test.sh "lunea:$GITHUB_SHA" "$GITHUB_SHA"
+      - run: docker save "lunea:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/lunea.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: image
+          path: ${{ runner.temp }}/lunea.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+  # Travail séparé : le code des dépendances npm ne côtoie jamais le droit de publier.
+  publier:
+    needs: construire
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/kaa-serpent/lunea
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - name: Publier l'image testée
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$JETON" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$IMAGE:$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "Cette étiquette existe déjà : elle n'est pas remplacée." | tee -a "$GITHUB_STEP_SUMMARY"
+            docker pull "$IMAGE:$GITHUB_SHA"
+          else
+            docker load -i "$RUNNER_TEMP/lunea.tar.gz"
+            docker tag "lunea:$GITHUB_SHA" "$IMAGE:$GITHUB_SHA"
+            docker push "$IMAGE:$GITHUB_SHA"
+          fi
+          empreinte=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$GITHUB_SHA" | sed -n "s|^$IMAGE@||p" | head -n 1)
+          test -n "$empreinte"
+          printf 'SHA : %s\n\nEmpreinte : %s\n' "$GITHUB_SHA" "$empreinte" >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: docker logout ghcr.io
