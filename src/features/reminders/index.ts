@@ -72,9 +72,6 @@ export async function syncReminders(settings: PortableSettings, entries: Journal
   return true;
 }
 
-/** Kept for the settings screen: turning a reminder on never depends on a permission. */
-export async function requestReminderPermission(_kindness = false) { return true; }
-
 /** Call only from a gesture. */
 export async function enableNotifications() {
   const result = await registerNotifications();

@@ -1,4 +1,4 @@
-import { button, damage, dialog, enableLock, expect, lockTitle, notes, open, openSettings, OTHER, PHRASE, save, setHidden, SLOW, tab, test, unlock, write } from './helpers';
+import { button, damage, depth, dialog, enableLock, expect, lockTitle, notes, open, openSettings, OTHER, PHRASE, save, setHidden, SLOW, tab, test, unlock, write } from './helpers';
 
 const NOTE = 'note-fictive-4417';
 
@@ -77,6 +77,7 @@ test('phrase oubliée : efface après deux confirmations, puis repart d’un jou
   await button(page, 'Phrase oubliée ?').click();
   await expect(page.getByText(/^Personne ne peut retrouver votre phrase/)).toBeVisible();
   // Back only closes this sub-screen.
+  await expect.poll(() => depth(page)).toBe(1);
   await page.goBack();
   await expect(lockTitle(page)).toBeVisible();
   await button(page, 'Phrase oubliée ?').click();

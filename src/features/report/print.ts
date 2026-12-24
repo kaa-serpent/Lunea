@@ -1,5 +1,7 @@
 const ID = 'lunea-impression';
 let clear: (() => void) | undefined;
+/** To call once the journal is locked and the person is back: the report must not stay in the page. */
+export const clearReport = () => clear?.();
 
 /**
  * Prints a complete HTML document from the main page: a frame would depend on the security policy, and iOS may print

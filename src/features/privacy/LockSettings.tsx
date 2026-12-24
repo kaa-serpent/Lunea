@@ -28,14 +28,16 @@ export function LockSettings({ enabled, busy, setBusy, onChanged, onBackup }: {
     if (busy || !panel) return;
     if (panel !== 'disable' && next.normalize('NFC') !== confirm.normalize('NFC')) { setError('Les deux phrases sont différentes.'); return; }
     setBusy(true); setWorking(true); setError('');
+    let result = '';
     try {
       if (panel === 'enable') await vault.enableLock(next);
       else if (panel === 'change') await vault.changePhrase(current, next);
       else await vault.disableLock(current);
-      open(null); setMessage(done[panel]);
+      result = done[panel];
     } catch (failure) { setError(messageOf(failure)); }
     // Read again even after a failure: another window may have changed the lock.
     finally { await onChanged(); setWorking(false); setBusy(false); }
+    if (result) { open(null); setMessage(result); }
   };
   const secret = (label: string, value: string, change: (value: string) => void, isNew = false) =>
     <Input label={label} value={value} onChangeText={change} secureTextEntry autoComplete={isNew ? 'new-password' : 'current-password'} disabled={working} onSubmit={() => void submit()} />;

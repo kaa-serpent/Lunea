@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
-import { button, dialog, expect, notes, open, openSettings, save, tab, test, write } from './helpers';
+import { button, depth, dialog, expect, notes, open, openSettings, save, tab, test, write } from './helpers';
 
-const depth = (page: Page) => page.evaluate(() => (history.state as { lunea?: number } | null)?.lunea ?? 0);
 const selected = (page: Page, name: string) => expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');
 
 test('ferme le dialogue, le sous-écran puis l’onglet, et laisse enfin quitter', async ({ page }) => {

@@ -4,7 +4,6 @@ import { showDialog } from '../../platform/dialog';
 import { Button, Card, Choice, useTheme } from '../../ui';
 import { JournalRepository, PortableSettings, RepositorySnapshot } from '../../contracts';
 import { AlertSettings } from '../reminders/AlertSettings';
-import { requestReminderPermission } from '../reminders';
 import { LockSettings } from './LockSettings';
 import { messageOf } from './messages';
 
@@ -29,13 +28,6 @@ export function SettingsScreen({ snapshot, repository, onChanged, onErased, onBa
     await repository.updateSettings(changes);
     await onChanged();
   };
-  const saveAlerts = async (changes: Partial<PortableSettings>, enable: boolean) => {
-    if (enable && !(await requestReminderPermission(changes.encouragementsEnabled))) {
-      showDialog('Rappel indisponible', 'Ce navigateur ne permet pas d’activer ce rappel, ou l’autorisation a été refusée.');
-      return;
-    }
-    await update(changes);
-  };
   const saveReminder = (enabled: boolean) => { void run(async () => {
     if (!enabled) {
       await update({ reminderEnabled: false });
@@ -44,7 +36,7 @@ export function SettingsScreen({ snapshot, repository, onChanged, onErased, onBa
     if (!/^\d{1,2}$/.test(hour) || !/^\d{1,2}$/.test(minute) || Number(hour) > 23 || Number(minute) > 59) {
       showDialog('Heure invalide', 'Saisissez une heure de 0 à 23 et des minutes de 0 à 59.'); return;
     }
-    await saveAlerts({ reminderEnabled: true, reminderHour: Number(hour), reminderMinute: Number(minute) }, true);
+    await update({ reminderEnabled: true, reminderHour: Number(hour), reminderMinute: Number(minute) });
   }); };
   const confirmErase = () => showDialog('Effacer toutes les données ?', 'Le journal, les réglages et le verrouillage sur cet appareil seront supprimés. Les sauvegardes et documents déjà exportés ne seront pas effacés.', [
     { text: 'Annuler', style: 'cancel' },
@@ -75,17 +67,17 @@ export function SettingsScreen({ snapshot, repository, onChanged, onErased, onBa
         <Text accessibilityRole="header" style={[styles.subtitle, { flex: 1 }]}>Petits mots doux</Text>
         <Switch accessibilityLabel="Petits mots doux" trackColor={{ true: colors.accent }} disabled={busy}
           value={!!settings.encouragementsEnabled}
-          onValueChange={enabled => void run(() => saveAlerts({ encouragementsEnabled: enabled }, enabled))} />
+          onValueChange={enabled => void run(() => update({ encouragementsEnabled: enabled }))} />
       </View>
-      <Text style={styles.muted}>Un encouragement discret le mercredi et le dimanche après-midi, selon votre ressenti du jour ou la phase estimée du cycle. En mode discret ou verrouillé, les mots restent généraux.</Text>
+      <Text style={styles.muted}>Un encouragement le mercredi et le dimanche à partir de 14 h, affiché quand vous ouvrez Lunea, selon votre ressenti du jour ou la phase estimée du cycle. En mode discret ou verrouillé, les mots restent généraux.</Text>
       <Text style={styles.text}>« Vous avez le droit d’aller à votre rythme. »</Text>
     </Card>
-    <Card><Text accessibilityRole="header" style={styles.subtitle}>Un moment pour vous</Text><Text style={styles.label}>Rappel quotidien</Text><Switch trackColor={{true:colors.accent}} accessibilityLabel="Rappel quotidien" disabled={busy} value={settings.reminderEnabled} onValueChange={saveReminder} />
+    <Card><Text accessibilityRole="header" style={styles.subtitle}>Un moment pour vous</Text><Text style={styles.label}>Rappel quotidien</Text><Text style={styles.muted}>Affiché à l’ouverture de Lunea, à partir de l’heure choisie.</Text><Switch trackColor={{true:colors.accent}} accessibilityLabel="Rappel quotidien" disabled={busy} value={settings.reminderEnabled} onValueChange={saveReminder} />
     <View style={{gap:8}}><Text style={styles.label}>Heure (0 à 23)</Text><TextInput accessibilityLabel="Heure du rappel" keyboardType="number-pad" value={hour} onChangeText={setHour} maxLength={2} editable={!busy} style={styles.input} /></View>
     <View style={{gap:8}}><Text style={styles.label}>Minutes (0 à 59)</Text><TextInput accessibilityLabel="Minutes du rappel" keyboardType="number-pad" value={minute} onChangeText={setMinute} maxLength={2} editable={!busy} style={styles.input} /></View>
     {settings.reminderEnabled && <Button title="Enregistrer l’heure du rappel" disabled={busy} onPress={() => saveReminder(true)} />}
     </Card>
-    <AlertSettings snapshot={snapshot} busy={busy} save={(changes, enable) => void run(() => saveAlerts(changes, enable))} />
+    <AlertSettings snapshot={snapshot} busy={busy} save={changes => void run(() => update(changes))} />
     <Card><Text accessibilityRole="header" style={styles.subtitle}>Effacement du journal</Text><Text style={styles.muted}>Cette action supprime les données présentes sur cet appareil.</Text><Button title="Effacer toutes les données" variant="secondary" disabled={busy} onPress={confirmErase} /></Card>
   </ScrollView>;
 }

@@ -26,7 +26,7 @@ const tabs = [
 const tools = [
   ['settings', 'Réglages et confidentialité', 'Verrouillage, rappels et prévisions', 'options-outline'],
   ['backup', 'Sauvegardes', 'Exporter ou restaurer une copie chiffrée', 'shield-checkmark-outline'],
-  ['report', 'Rapport PDF', 'Choisir la période et les données à inclure', 'document-text-outline'],
+  ['report', 'Rapport', 'Choisir la période et les données à inclure', 'document-text-outline'],
 ] as const;
 
 export default function App() {
@@ -109,7 +109,7 @@ export default function App() {
     {/* Hidden rather than removed, so that drafts and file choices survive. Once locked, only those remain in the page. */}
     {content && snapshot && saved && <View style={[shell.content, (!open || concealed) && { display: 'none' }]} aria-hidden={!open || concealed}>
       <View style={shell.brand}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Image source={require('./assets/lunea-logo.png')} style={{ width: 36, height: 36, borderRadius: 12 }} accessible={false} /><Text style={shell.wordmark}>lunea</Text></View><Text style={styles.label}>{tabs.find(([key]) => key === tab)?.[1] ?? ''}</Text></View>
-      {open && snapshot.settings.encouragementsEnabled && <KindnessBanner />}
+      {open && !concealed && <KindnessBanner />}
       {!!notice && <View style={{ paddingHorizontal: 20, paddingBottom: 8, gap: 8 }}>
         <Text accessibilityRole="alert" style={styles.muted}>{notice.text}</Text>
         {notice.retry && <Button title="Réessayer" variant="secondary" onPress={journal.retry} />}

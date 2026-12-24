@@ -25,11 +25,9 @@ export async function open(page: Page) {
   await page.goto('/app/');
   await expect(tab(page, 'Journal')).toBeVisible();
 }
-/** Under load, Playwright's WebKit sometimes loses the text given to `fill` on any page: no input event reaches it. */
-export const write = (page: Page, text: string) => expect(async () => {
-  await notes(page).fill(text);
-  await expect(notes(page)).toHaveValue(text, { timeout: 500 });
-}).toPass();
+export const write = (page: Page, text: string) => notes(page).fill(text);
+/** Number of history entries the app has added. */
+export const depth = (page: Page) => page.evaluate(() => (history.state as { lunea?: number } | null)?.lunea ?? 0);
 export async function save(page: Page, text: string) {
   await write(page, text);
   await button(page, /^Enregistrer/).click();

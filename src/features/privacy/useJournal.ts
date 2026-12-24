@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { JournalRepository, RepositorySnapshot } from '../../contracts';
-import { clearDialogs } from '../../platform/dialog';
+import { clearDialogs, showDialog } from '../../platform/dialog';
 import { StorageError, vault } from '../../storage';
 import { createVault } from '../../storage/vault';
 import { syncReminders } from '../reminders';
+import { clearReport } from '../report/print';
 import { relockDelay, relockDue } from './device';
 import { forgetOutsideJournal } from './erased';
 import { messageOf } from './messages';
@@ -34,7 +35,9 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
   const turn = useRef(0);
 
   const remind = async ({ settings, entries }: RepositorySnapshot) => {
-    try { setNotice(await syncReminders({ ...settings, lockEnabled: live.current.protectedByPhrase }, entries) ? null : { text: 'Les rappels ne sont pas disponibles dans ce navigateur.' }); }
+    const locked = live.current.protectedByPhrase;
+    // The real state of the lock replaces the stored field, which older versions wrote.
+    try { await syncReminders({ ...settings, lockEnabled: locked }, entries, { locked }); setNotice(null); }
     catch { setNotice({ text: 'Rappels indisponibles. Vérifiez les réglages.' }); }
   };
   /** Asks the vault everything again. */
@@ -62,6 +65,8 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
       live.current.protectedByPhrase = protectedByPhrase;
       setContent({ repository, snapshot }); setGate({ step: 'open' });
       await remind(snapshot);
+      // The phrase was set while the page was going to the background.
+      if (document.visibilityState === 'hidden' && !relockDelay()) lock();
     } catch (error) {
       if (obsolete()) return;
       if (__DEV__) console.warn('Lunea : lecture du journal impossible.', error);
@@ -103,7 +108,13 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
     await check();
   };
   const recover = async () => { try { await vault.recoverPrevious(); } finally { await check(); } };
-  const erased = async () => { await forgetOutsideJournal(); setErasures(count => count + 1); await check(); };
+  /** After the journal itself has been erased: nothing here may suggest that it was not. */
+  const erased = async () => {
+    const remindersCleared = await forgetOutsideJournal();
+    setErasures(count => count + 1);
+    await check();
+    if (!remindersCleared) showDialog('Journal effacé', 'Des rappels déjà programmés n’ont pas pu être retirés. Pour ne plus en recevoir, bloquez les notifications de Lunea dans les réglages du navigateur.');
+  };
   const eraseForgotten = async () => {
     finishLock();
     try { await vault.eraseForgotten(); } catch (error) { await check(); throw error; }
@@ -131,6 +142,8 @@ export function useJournal({ busy, keep }: { busy: boolean; keep: boolean }) {
     document.addEventListener('visibilitychange', change);
     return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', change); };
   }, [check, lock]);
+  // A print in progress hides the page and locks the journal: its report stays until the return, no longer.
+  useEffect(() => { if (visible && gate.step === 'locked') clearReport(); }, [visible, gate.step]);
   // Turning discreet mode on must not cover the screen at once; it applies from the next time in the background.
   const discreet = !!content?.snapshot.settings.discreet;
   useEffect(() => { if (visible && content && !discreet) setCovered(false); }, [visible, content, discreet]);
